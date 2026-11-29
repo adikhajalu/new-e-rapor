@@ -703,3 +703,27 @@ body .auth-main .card {
 body .auth-main .card .btn-primary { min-width: 140px; padding: .7rem 1.4rem; }
 body .auth-main .form-control { padding: .75rem 1rem; }
 body .auth-main .auth-bg span { filter: saturate(.9); }
+
+/* ---------- Foto profil ---------- */
+body .er-user-chip > a.er-user-chip__foto { padding: 0; overflow: hidden; background: var(--er-surface-2); }
+body .er-user-chip__foto img { width: 100%; height: 100%; object-fit: cover; }
+body .er-avatar { border-radius: 999px; object-fit: cover; flex-shrink: 0; border: 2px solid var(--er-surface); box-shadow: var(--er-shadow-sm); }
+body .er-avatar--sm { width: 40px; height: 40px; }
+body .er-avatar--lg { width: 160px; height: 160px; border-width: 4px; box-shadow: var(--er-shadow); }
+body .er-foto-profil { display: flex; flex-wrap: wrap; align-items: center; gap: 32px; }
+body .er-foto-profil__aksi { display: flex; flex-direction: column; gap: 12px; min-width: 0; flex: 1 1 260px; }
+body .er-foto-profil__tombol { display: flex; flex-wrap: wrap; gap: 8px; }
+body .er-foto-profil [hidden] { display: none !important; }
+body .er-foto-profil__pilih {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  border: 1.5px dashed var(--er-border-strong); border-radius: var(--er-radius-lg, 12px);
+  background: var(--er-surface-2); color: var(--er-text-2); cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+body .er-foto-profil__pilih:hover,
+body .er-foto-profil__pilih:focus-within { border-color: var(--er-primary); background: var(--er-primary-soft); }
+body .er-foto-profil__pilih i { font-size: 24px; color: var(--er-primary); }
+body .er-foto-profil__pilih input[type="file"] { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+body .er-foto-profil__nama { font-weight: 600; color: var(--er-text); word-break: break-all; }
+body .er-foto-profil__bantuan { font-size: 12.5px; color: var(--er-text-3, var(--er-text-2)); }
+@media (max-width: 640px) { body .er-foto-profil { justify-content: center; text-align: center; } }

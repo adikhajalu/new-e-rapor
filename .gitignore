@@ -6,6 +6,7 @@ tmp/*
 !tmp/.gitkeep
 profileimage/*
 !profileimage/.gitkeep
+!profileimage/.htaccess
 
 # Lain-lain
 *.log

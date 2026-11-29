@@ -1,0 +1,8 @@
+# Folder foto profil: hanya file foto .jpeg yang boleh diakses (skrip/berkas lain dan daftar isi folder ditolak).
+Require all denied
+<FilesMatch "^[A-Za-z0-9._-]+\.jpeg$">
+    Require all granted
+</FilesMatch>
+<IfModule mod_headers.c>
+    Header set X-Content-Type-Options "nosniff"
+</IfModule>

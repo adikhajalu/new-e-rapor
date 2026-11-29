@@ -28,7 +28,7 @@
     <!-- [Template CSS Files] -->
     <link rel="stylesheet" href="../assets/css/style.css" id="main-style-link" />
     <!-- [Tema E-Rapor] lapisan tampilan modern (setelah style.css) -->
-    <link rel="stylesheet" href="../assets/css/erapor-theme.css?v=6" />
+    <link rel="stylesheet" href="../assets/css/erapor-theme.css?v=7" />
 
     <style>
       #preview-data .table-responsive {

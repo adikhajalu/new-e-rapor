@@ -30,6 +30,7 @@
     $session_st_guru        = $_SESSION['STATUS_GURU'] ?? 'T';
     $session_st_kesiswaan   = $_SESSION['STATUS_KESISWAAN'] ?? 'T';
     $session_st_kurikulum   = $_SESSION['STATUS_KURIKULUM'] ?? 'T';
-    $default_img            = "../assets/images/user/avatar-2.jpg";
-    $img_profile            = file_exists("../profileimage/" . basename($session_user_id) . ".jpeg") ? "../profileimage/" . rawurlencode(basename($session_user_id)) . ".jpeg" : $default_img;
+    require_once __DIR__ . '/foto_profil.php';
+    $default_img            = FOTO_PROFIL_DEFAULT;
+    $img_profile            = foto_profil_url((string) $session_user_id);
 ?>

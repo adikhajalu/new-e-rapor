@@ -52,8 +52,8 @@
     </li>
     <li class="dropdown pc-h-item header-user-profile">
       <div class="er-user-chip pc-head-link dropdown-toggle arrow-none me-0" data-pc-toggle="dropdown" role="button" aria-haspopup="false" data-pc-auto-close="outside" aria-expanded="false">
-        <a href="#">
-          <i data-feather="user"></i>
+        <a href="#" class="er-user-chip__foto">
+          <img class="er-foto-akun" src="<?= htmlspecialchars($img_profile) ?>" alt="" />
         </a>
         <h6><?= htmlspecialchars($session_nama) ?></h6>
       </div>
@@ -61,7 +61,7 @@
         <div class="dropdown-header flex items-center justify-between py-4 px-5 bg-primary-500">
           <div class="flex mb-1 items-center">
             <div class="shrink-0">
-              <img src="<?= $img_profile; ?>" alt="user-image" class="w-10 rounded-full" />
+              <img src="<?= htmlspecialchars($img_profile) ?>" alt="user-image" class="er-avatar er-avatar--sm er-foto-akun" />
             </div>
             <div class="grow ms-3">
               <h6 class="mb-1 text-white"><?= htmlspecialchars($session_nama) ?></h6>
@@ -78,6 +78,12 @@
                   <use xlink:href="#custom-lock-outline"></use>
                 </svg>
                 <span>Ubah Kata Sandi</span>
+              </span>
+            </a>
+            <a href="../feature/ubah_foto_profil" class="dropdown-item">
+              <span>
+                <i class="ti ti-camera text-muted me-2 inline-block"></i>
+                <span>Ubah Foto Profil</span>
               </span>
             </a>
             <div class="grid my-3">
