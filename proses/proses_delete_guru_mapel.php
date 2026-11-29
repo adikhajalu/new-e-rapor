@@ -1,14 +1,15 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
-$v_nip                  = $_POST['nip'];
-$v_kelas                = $_POST['kelas'];
-$v_id_mapel_semester    = $_POST['idMapelSemester'];
+$v_nip                  = ($_POST['nip'] ?? '');
+$v_kelas                = ($_POST['kelas'] ?? '');
+$v_id_mapel_semester    = ($_POST['idMapelSemester'] ?? '');
 $v_id_mapel             = explode(".", $v_id_mapel_semester)[0];
 
-$query_cek              = "SELECT COUNT(1) CNT_ROW FROM tb_penilaian WHERE NIP_GURU = '$v_nip' AND KELAS = '$v_kelas' AND ID_MAPEL = '$v_id_mapel' ";
-$db_ext                 = mysqli_query($db_connect,$query_cek);
+$query_cek              = "SELECT COUNT(1) CNT_ROW FROM tb_penilaian WHERE NIP_GURU = ? AND KELAS = ? AND ID_MAPEL = ? "; $query_cek_params = [$v_nip, $v_kelas, $v_id_mapel];
+$db_ext                 = db_query($db_connect, $query_cek, $query_cek_params);
 $data_count             = mysqli_fetch_array($db_ext);
 $v_total_data           = $data_count['CNT_ROW'];
 
@@ -20,9 +21,9 @@ if($v_total_data > 0){
     exit();
 }
 
-$query                  = "DELETE FROM tb_guru_mapel WHERE NIP = '$v_nip' AND KELAS = '$v_kelas' AND ID_MAPEL_SEMESTER = '$v_id_mapel_semester' ";
+$query                  = "DELETE FROM tb_guru_mapel WHERE NIP = ? AND KELAS = ? AND ID_MAPEL_SEMESTER = ? "; $query_params = [$v_nip, $v_kelas, $v_id_mapel_semester];
 
-$db_ext                 = mysqli_query($db_connect,$query);
+$db_ext                 = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {

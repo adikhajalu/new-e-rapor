@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -156,7 +157,6 @@
         $("#btn-simpan").click(function(){
             var namaMapel       = $("#nama-mapel").val();
             var tahunAjaran  = $("#select-tahun-ajaran").val();
-            // var semester        = $("#select-semester").val();
             var keterangan      = $("#keterangan").val();
             var idKategoriMapel = $("#select-category").val();
             var idSubKategoriMapel = $("#select-sub-category").val();
@@ -203,7 +203,6 @@
             data: {
                 namaMapel           : namaMapel,
                 tahunAjaran      : tahunAjaran,
-                // semester            : semester,
                 keterangan          : keterangan,
                 idKategoriMapel     : idKategoriMapel,
                 idSubKategoriMapel  : idSubKategoriMapel
@@ -232,7 +231,7 @@
                 if (jdata.isSuccessful == true) {
                     var options = '<option value="">-- Pilih Kategori --</option>';
                     jdata.data.forEach(function(item) {
-                        options += "<option value='" + item.ID_KATEGORI_MAPEL + "'>" + item.NAMA_KATEGORI_MAPEL + "</option>";
+                        options += "<option value='" + escapeHtml(item.ID_KATEGORI_MAPEL) + "'>" + escapeHtml(item.NAMA_KATEGORI_MAPEL) + "</option>";
                     });
                     $("#select-category").html(options);
                     $("#select-category").prop("disabled", false);
@@ -260,7 +259,7 @@
                 if (jdata.isSuccessful == true) {
                     var options = '<option value="">-- Pilih Sub Kategori --</option>';
                     jdata.data.forEach(function(item) {
-                        options += "<option value='" + item.ID_SUB_KATEGORI_MAPEL + "'>" + item.NAMA_SUB_KATEGORI_MAPEL + "</option>";
+                        options += "<option value='" + escapeHtml(item.ID_SUB_KATEGORI_MAPEL) + "'>" + escapeHtml(item.NAMA_SUB_KATEGORI_MAPEL) + "</option>";
                     });
                     $("#select-sub-category").html(options);
                     $("#select-sub-category").prop("disabled", false);

@@ -1,12 +1,14 @@
 <?php
+include_once '../includes/session.php';
+require_role('KESISWAAN');
 require '../vendor/autoload.php';
 include '../koneksi/koneksi.php';
 
-$v_id_ekstrakurikuler   = $_GET['idEkstrakurikuler'];
-$v_nama_ekstrakurikuler = $_GET['namaEkstrakurikuler'];
-$v_tahun_pelajaran      = $_GET['tahunAjaran'];
-$v_semester             = $_GET['semester'];
-$v_jml_data             = $_GET['jmlData'];
+$v_id_ekstrakurikuler   = ($_GET['idEkstrakurikuler'] ?? '');
+$v_nama_ekstrakurikuler = ($_GET['namaEkstrakurikuler'] ?? '');
+$v_tahun_pelajaran      = ($_GET['tahunAjaran'] ?? '');
+$v_semester             = ($_GET['semester'] ?? '');
+$v_jml_data             = ($_GET['jmlData'] ?? '');
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -16,7 +18,6 @@ use PhpOffice\PhpSpreadsheet\Cell\DataType;
 $spreadsheet = new Spreadsheet();
 $sheet = $spreadsheet->getActiveSheet();
 
-// $sheet->getStyle('H:H')->getNumberFormat()->setFormatCode('@');
 $sheet->getStyle('I:I')->getNumberFormat()->setFormatCode('@');
 $sheet->getStyle('J:J')->getNumberFormat()->setFormatCode('@');
 
@@ -91,10 +92,10 @@ for($i=3; $i<$v_jml_data + 3; $i++){
         $sheet->getStyle('E'.$rownum)->getNumberFormat()->setFormatCode('@'); // TEXT
         $sheet->getStyle('F'.$rownum)->getNumberFormat()->setFormatCode('@'); // TEXT
         $sheet->getStyle('G'.$rownum)->getNumberFormat()->setFormatCode('@'); // TEXT
-        $sheet->setCellValue('A'.$rownum, $v_tahun_pelajaran);
-        $sheet->setCellValue('B'.$rownum, $v_semester);
-        $sheet->setCellValue('C'.$rownum, $v_id_ekstrakurikuler);
-        $sheet->setCellValue('D'.$rownum, $v_nama_ekstrakurikuler);
+        $sheet->setCellValueExplicit('A'.$rownum, (string) $v_tahun_pelajaran, DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit('B'.$rownum, (string) $v_semester, DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit('C'.$rownum, (string) $v_id_ekstrakurikuler, DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit('D'.$rownum, (string) $v_nama_ekstrakurikuler, DataType::TYPE_STRING);
         $sheet->setCellValue('E'.$rownum, '');
         $sheet->setCellValue('F'.$rownum, '');
         $sheet->setCellValue('G'.$rownum, '');
@@ -130,10 +131,8 @@ for($i=3; $i<$v_jml_data + 3; $i++){
 }
 
 
-// $listNilai = ['A', 'B', 'C', 'D', 'E'];
 $listNilai = 'A,B,C,D,E';
 
-// $kategoriStr = '"' . implode(',', $listNilai) . '"';
 
 // Isi baris kosong sesuai jumlah yang diminta
 $rownum = 3;

@@ -1,6 +1,7 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
 // Function untuk kategorikan error message
 function getErrorCategory($errorCode, $errorMsg) {
@@ -12,19 +13,20 @@ function getErrorCategory($errorCode, $errorMsg) {
         case 1305:
             return "Database error: Procedure tidak ditemukan.";
         default:
-            return "Error: " . $errorMsg;
+            error_log($errorMsg); // detail hanya di log server
+            return "Gagal memproses data, silakan coba beberapa saat lagi.";
     }
 }
 
-$v_id_mapel_semester     = mysqli_real_escape_string($db_connect, $_POST['idMapelSemester']);
-$v_kelas                 = mysqli_real_escape_string($db_connect, $_POST['kelas']);
-$v_nip                   = mysqli_real_escape_string($db_connect, $_POST['nip']);
-$v_filter_old            = "AND UPPER(ID_MAPEL_SEMESTER) = UPPER('$v_id_mapel_semester') AND UPPER(KELAS) = UPPER('$v_kelas')";
-$query                   = "UPDATE tb_guru_mapel SET NIP = TRIM('$v_nip'), TGL_UBAH = NOW(), PETUGAS_UBAH = '$session_user_id' WHERE 1=1 $v_filter_old";
+$v_id_mapel_semester     = (string) ($_POST['idMapelSemester'] ?? '');
+$v_kelas                 = (string) ($_POST['kelas'] ?? '');
+$v_nip                   = (string) ($_POST['nip'] ?? '');
+$v_filter_old            = "AND ID_MAPEL_SEMESTER = ? AND KELAS = ?"; $v_filter_old_params = [$v_id_mapel_semester, $v_kelas];
+$query                   = "UPDATE tb_guru_mapel SET NIP = TRIM(?), TGL_UBAH = NOW(), PETUGAS_UBAH = ? WHERE 1=1 $v_filter_old"; $query_params = [$v_nip, $session_user_id, ...$v_filter_old_params];
 
 try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $db_ext = mysqli_query($db_connect, $query);
+    $db_ext = db_query($db_connect, $query, $query_params);
 
     $jsondata["isSuccessful"]   = true;
     $jsondata["ret"]            = "1";

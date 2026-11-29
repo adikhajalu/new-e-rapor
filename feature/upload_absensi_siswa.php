@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KESISWAAN');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -51,7 +52,7 @@
                     <div id="preview-data" class="mt-4" style="display:none;">
                         <h5>Preview Data:</h5>
                         <div style='display: inline-block'>
-                             &nbsp;&nbsp;&nbsp;&nbsp;<input id="kat-status-valid" type="checkbox"><span style="color:black !important; font-weight:bold;"> Lihat Hanya Data Invalid</span>
+                             <label class="er-filter-invalid" for="kat-status-valid" title="Tampilkan hanya baris yang tidak valid"><input id="kat-status-valid" type="checkbox"><i class="ti ti-alert-triangle er-filter-invalid__icon"></i><span class="er-filter-invalid__text">Lihat Hanya Data Invalid</span><span class="er-filter-invalid__count" hidden></span></label>
                         </div>
                         <div class="table-responsive">
                             <table class="table" id="preview-table">
@@ -184,7 +185,6 @@
                     success: function(response){
                         var data = JSON.parse(response);
                         if(data.isSuccessful){
-                            // showPreview(data.data);
                             loadDataPenilaianTemp('Y');
                         } else {
                             $("#loader-overlay").css("display", "none");
@@ -246,23 +246,23 @@
             data.forEach(function(row){
                 
                 if(row.STATUS_VALID == "Y"){
-                    statusValid = "<center><img src='../assets/images/check.png' width='30px' title='Valid'></center>";
+                    statusValid = "<center><span class='er-status er-status-yes' title='Valid' aria-label='Valid'><i class='ti ti-check'></i></span></center>";
                 } else {
-                    statusValid = "<center><img src='../assets/images/cross.png' width='30px' title='Tidak Valid'></center>";
+                    statusValid = "<center><span class='er-status er-status-bad' title='Tidak Valid' aria-label='Tidak Valid'><i class='ti ti-x'></i></span></center>";
                 }
 
                 tbody += `<tr>
                     <td>${statusValid}</td>
-                    <td><textarea cols="30" rows="2" style="font-weight:bolder">${row.KETERANGAN}</textarea></td>
-                    <td>${row.TAHUN_PELAJARAN}</td>
-                    <td>${row.SEMESTER}</td>
-                    <td>${row.KELAS}</td>
-                    <td>${row.NIS}</td>
-                    <td>${row.NAMA_SISWA}</td>
-                    <td>${row.KEHADIRAN}</td>
-                    <td>${row.SAKIT}</td>
-                    <td>${row.IZIN}</td>
-                    <td>${row.TANPA_KETERANGAN}</td>
+                    <td><textarea cols="30" rows="2" style="font-weight:bolder">${escapeHtml(row.KETERANGAN)}</textarea></td>
+                    <td>${escapeHtml(row.TAHUN_PELAJARAN)}</td>
+                    <td>${escapeHtml(row.SEMESTER)}</td>
+                    <td>${escapeHtml(row.KELAS)}</td>
+                    <td>${escapeHtml(row.NIS)}</td>
+                    <td>${escapeHtml(row.NAMA_SISWA)}</td>
+                    <td>${escapeHtml(row.KEHADIRAN)}</td>
+                    <td>${escapeHtml(row.SAKIT)}</td>
+                    <td>${escapeHtml(row.IZIN)}</td>
+                    <td>${escapeHtml(row.TANPA_KETERANGAN)}</td>
                 </tr>`;
             });
             $("#preview-table tbody").html(tbody);
@@ -362,7 +362,7 @@
                     if(data.isSuccessful){
                         var options = '<option value="">-- Pilih Kelas --</option>';
                         data.data.forEach(function(row){
-                            options += `<option value="${row.KELAS}">${row.KELAS}</option>`;
+                            options += `<option value="${escapeHtml(row.KELAS)}">${escapeHtml(row.KELAS)}</option>`;
                         });
                         $("#select-kelas").html(options);
                         $("#select-kelas").prop("style","background-color:white !important;");

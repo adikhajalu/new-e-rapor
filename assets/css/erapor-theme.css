@@ -1,0 +1,705 @@
+/* ==========================================================================
+   E-Rapor — lapisan tema modern
+   Dimuat SETELAH assets/css/style.css. Hanya mengubah tampilan:
+   tidak ada ID, kelas lama, atau perilaku yang diubah.
+   Selector diawali "body" agar menang dari aturan template tanpa !important;
+   !important hanya dipakai untuk menimpa style inline / !important bawaan.
+   ========================================================================== */
+
+@import url('../fonts/inter/inter.css');
+
+/* ---------- Token desain ---------- */
+:root {
+  --er-font: 'Inter var', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+
+  --er-primary: #2563eb;
+  --er-primary-hover: #1d4ed8;
+  --er-primary-soft: #eef3fe;
+  --er-primary-ring: rgba(37, 99, 235, 0.18);
+
+  --er-bg: #f4f6fb;
+  --er-surface: #ffffff;
+  --er-surface-2: #f8fafc;
+  --er-border: #e6eaf2;
+  --er-border-strong: #d4dae6;
+  --er-text: #0f172a;
+  --er-text-2: #334155;
+  --er-muted: #64748b;
+  --er-head-bg: #f6f8fc;
+  --er-row-hover: #f8faff;
+
+  --er-success: #16a34a; --er-success-soft: #e8f7ee;
+  --er-danger:  #dc2626; --er-danger-soft:  #fdecec;
+  --er-warning: #d97706; --er-warning-soft: #fdf3e3;
+  --er-info:    #2563eb; --er-info-soft:    #eaf1fe;
+  --er-neutral: #64748b; --er-neutral-soft: #eef1f6;
+
+  --er-sidebar-bg: #0f1d36;
+  --er-sidebar-bg-2: #132544;
+  --er-sidebar-text: #b6c2d6;
+  --er-sidebar-text-hover: #ffffff;
+  --er-sidebar-active: rgba(255, 255, 255, 0.10);
+
+  --er-radius-sm: 8px;
+  --er-radius: 10px;
+  --er-radius-lg: 16px;
+  --er-radius-xl: 20px;
+
+  --er-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --er-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 10px 30px -18px rgba(15, 23, 42, 0.22);
+  --er-shadow-lg: 0 24px 60px -20px rgba(15, 23, 42, 0.35);
+}
+
+[data-pc-theme="dark"] {
+  --er-primary-soft: rgba(37, 99, 235, 0.16);
+  --er-bg: #0b1220;
+  --er-surface: #111a2e;
+  --er-surface-2: #0f1729;
+  --er-border: #1f2a40;
+  --er-border-strong: #2a3752;
+  --er-text: #e5e9f2;
+  --er-text-2: #cbd5e1;
+  --er-muted: #94a3b8;
+  --er-head-bg: #0f1729;
+  --er-row-hover: #142039;
+  --er-success-soft: rgba(22, 163, 74, 0.16);
+  --er-danger-soft: rgba(220, 38, 38, 0.16);
+  --er-warning-soft: rgba(217, 119, 6, 0.16);
+  --er-info-soft: rgba(37, 99, 235, 0.16);
+  --er-neutral-soft: rgba(148, 163, 184, 0.14);
+  --er-sidebar-bg: #0a1426;
+  --er-sidebar-bg-2: #0d1a31;
+}
+
+/* ---------- Dasar ---------- */
+html body {
+  font-family: var(--er-font);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  background-color: var(--er-bg);
+  color: var(--er-text-2);
+}
+body h1, body h2, body h3, body h4, body h5, body h6 {
+  font-family: var(--er-font);
+  color: var(--er-text);
+  letter-spacing: -0.01em;
+}
+body h4 { font-weight: 650; }
+body h5, body h6 { font-weight: 600; }
+body a { transition: color .15s ease; }
+body ::selection { background: var(--er-primary-ring); }
+
+/* Scrollbar halus */
+body ::-webkit-scrollbar { width: 10px; height: 10px; }
+body ::-webkit-scrollbar-thumb { background: #c7cfdd; border-radius: 999px; border: 2px solid transparent; background-clip: content-box; }
+body ::-webkit-scrollbar-track { background: transparent; }
+[data-pc-theme="dark"] body ::-webkit-scrollbar-thumb { background: #2a3752; background-clip: content-box; }
+
+/* ---------- Sidebar ---------- */
+body .pc-sidebar {
+  background: linear-gradient(180deg, var(--er-sidebar-bg) 0%, var(--er-sidebar-bg-2) 100%);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.04), 8px 0 30px -20px rgba(15, 23, 42, 0.6);
+}
+body .pc-sidebar .m-header { border-bottom: 1px solid rgba(255, 255, 255, 0.06); }
+body .pc-sidebar .pc-caption label {
+  color: #7d8ba5;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+body .pc-sidebar .pc-navbar > .pc-item { padding: 0 12px; }
+/* grup menu terbuka/aktif: tanpa latar gelap & garis biru vertikal bawaan template */
+body .pc-sidebar .pc-navbar > .pc-item.pc-trigger,
+body .pc-sidebar .pc-navbar > .pc-item.active { background-color: transparent; }
+body .pc-sidebar .pc-navbar > .pc-item::before { display: none; }
+body .pc-sidebar .pc-link {
+  display: flex;
+  align-items: center;
+  border-radius: var(--er-radius);
+  color: var(--er-sidebar-text);
+  margin: 2px 0;
+  transition: background-color .15s ease, color .15s ease;
+}
+body .pc-sidebar .pc-link .pc-mtext { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body .pc-sidebar .pc-navbar > .pc-item > .pc-link { padding-left: 12px; padding-right: 10px; }
+/* panah submenu tetap di kanan, tidak turun ke baris baru */
+body .pc-sidebar .pc-navbar .pc-link .pc-arrow { float: none; margin-left: auto; flex: 0 0 auto; }
+body .pc-sidebar .pc-link:hover,
+body .pc-sidebar .pc-item.pc-trigger > .pc-link {
+  background-color: rgba(255, 255, 255, 0.06);
+  color: var(--er-sidebar-text-hover);
+}
+body .pc-sidebar .pc-navbar > .pc-item.active > .pc-link,
+body .pc-sidebar .pc-navbar > .pc-item.pc-trigger.active > .pc-link {
+  background-color: var(--er-sidebar-active);
+  color: #fff;
+}
+body .pc-sidebar .pc-micon i, body .pc-sidebar .pc-micon svg { opacity: .9; }
+body .pc-sidebar .pc-submenu {
+  background: transparent;
+  padding: 2px 0 6px;
+}
+body .pc-sidebar .pc-submenu .pc-link {
+  font-size: 13.5px;
+  padding-top: 8px; padding-bottom: 8px;
+  padding-left: 48px;
+  white-space: nowrap;
+}
+body .pc-sidebar .pc-submenu .pc-item.active > .pc-link {
+  color: #fff;
+  background-color: rgba(37, 99, 235, 0.28);
+}
+
+/* ---------- Header ---------- */
+body .pc-header {
+  background-color: color-mix(in srgb, var(--er-bg) 80%, transparent);
+  border-bottom: 1px solid transparent;
+}
+body .pc-header .pc-head-link {
+  border-radius: var(--er-radius);
+}
+body .pc-header .er-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  height: auto;
+  margin: 0;
+  padding: 6px 14px 6px 8px;
+  border: 1px solid var(--er-border);
+  border-radius: 999px;
+  background: var(--er-surface);
+  box-shadow: var(--er-shadow-sm);
+  cursor: pointer;
+  transition: box-shadow .15s ease, border-color .15s ease;
+}
+body .pc-header .er-user-chip:hover { border-color: var(--er-border-strong); box-shadow: var(--er-shadow); }
+body .er-user-chip > a {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; border-radius: 999px;
+  background: var(--er-primary-soft); color: var(--er-primary);
+}
+body .er-user-chip > a svg { width: 16px; height: 16px; }
+body .er-user-chip h6 { margin: 0; font-size: 14px; font-weight: 600; white-space: nowrap; }
+@media (max-width: 640px) { body .er-user-chip h6 { display: none; } body .pc-header .er-user-chip { padding: 6px; } }
+
+/* ---------- Dropdown ---------- */
+body .dropdown-menu {
+  border-radius: 14px;
+  border: 1px solid var(--er-border);
+  box-shadow: var(--er-shadow-lg);
+  overflow: hidden;
+}
+body .dropdown-item { border-radius: var(--er-radius-sm); }
+body .dropdown-user-profile .dropdown-header {
+  background: linear-gradient(135deg, var(--er-primary) 0%, #4f46e5 100%);
+}
+
+/* ---------- Kartu ---------- */
+body .card {
+  border-radius: var(--er-radius-lg);
+  border: 1px solid var(--er-border);
+  box-shadow: var(--er-shadow);
+}
+body .card .card-header {
+  border-bottom: 1px solid var(--er-border);
+  border-top-left-radius: var(--er-radius-lg);
+  border-top-right-radius: var(--er-radius-lg);
+}
+body .card .card-header h4, body .card .card-body > h4 {
+  font-size: 1.2rem;
+}
+/* label pendek di area pencarian ("Cari :", "Semester :") tidak terbungkus */
+body .card .card-header div > span,
+body .card .card-header div > label { white-space: nowrap; }
+
+/* Link aksi di kepala kartu ("Tambah Data ...", "Cetak Rapor Massal") -> tombol lembut */
+body .card .page-header .pc-head-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: var(--er-radius);
+  background: var(--er-primary-soft);
+  color: var(--er-primary);
+  font-weight: 600;
+  font-size: 14px;
+  transition: background-color .15s ease, box-shadow .15s ease;
+}
+body .card .page-header .pc-head-link:hover {
+  background: color-mix(in srgb, var(--er-primary) 14%, var(--er-surface));
+  box-shadow: 0 0 0 3px var(--er-primary-ring);
+}
+body .card .page-header .pc-head-link svg { width: 18px; height: 18px; }
+
+/* ---------- Tombol ---------- */
+body .btn {
+  border-radius: var(--er-radius);
+  font-weight: 600;
+  letter-spacing: .005em;
+  padding: .6rem 1.1rem;
+  box-shadow: var(--er-shadow-sm);
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .05s ease;
+}
+body .btn:active { transform: translateY(1px); }
+body .btn:focus-visible { outline: none; box-shadow: 0 0 0 4px var(--er-primary-ring); }
+body .btn:disabled, body .btn.disabled { opacity: .5; cursor: not-allowed; box-shadow: none; }
+
+body .btn-primary { background-color: var(--er-primary); border-color: var(--er-primary); color: #fff; }
+body .btn-primary:hover:not(:disabled) { background-color: var(--er-primary-hover); border-color: var(--er-primary-hover); }
+
+body .btn-outline-primary { background: var(--er-surface); color: var(--er-primary); border: 1px solid color-mix(in srgb, var(--er-primary) 35%, transparent); }
+body .btn-outline-primary:hover:not(:disabled) { background: var(--er-primary-soft); color: var(--er-primary); border-color: var(--er-primary); }
+
+body .btn-secondary { background: var(--er-neutral-soft); color: var(--er-text-2); border-color: var(--er-border); }
+body .btn-secondary:hover:not(:disabled) { background: var(--er-border); color: var(--er-text); }
+
+body .btn-warning { background: #f59e0b; border-color: #f59e0b; color: #fff; }
+body .btn-warning:hover:not(:disabled) { background: #d97706; border-color: #d97706; }
+
+body .btn-danger { background: #ef4444; border-color: #ef4444; color: #fff; }
+body .btn-danger:hover:not(:disabled) { background: #dc2626; border-color: #dc2626; }
+
+body .btn-success { background: #16a34a; border-color: #16a34a; color: #fff; }
+body .btn-success:hover:not(:disabled) { background: #15803d; border-color: #15803d; }
+
+body .btn-light { background: var(--er-surface-2); border-color: var(--er-border); color: var(--er-text-2); }
+
+/* ---------- Form ---------- */
+body .form-control,
+body .form-select,
+body input[type="text"].form-control,
+body select.form-control {
+  border-radius: var(--er-radius);
+  border: 1px solid var(--er-border-strong);
+  background-color: var(--er-surface);
+  color: var(--er-text);
+  font-family: var(--er-font);
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+body .form-control::placeholder { color: #9aa6b8; }
+body .form-control:focus,
+body .form-select:focus {
+  border-color: var(--er-primary);
+  box-shadow: 0 0 0 4px var(--er-primary-ring);
+  outline: none;
+}
+body .form-control:disabled, body .form-control[readonly] { background-color: var(--er-surface-2); }
+body label { color: var(--er-text-2); }
+body input[type="radio"] { accent-color: var(--er-primary); }
+
+/* ---------- Checkbox modern ----------
+   Atribut [type] sengaja diulang untuk menaikkan spesifisitas di atas
+   aturan template (.form-check-input[type="checkbox"]:checked) tanpa !important.
+   Lebar/tinggi memakai !important karena beberapa checkbox punya ukuran inline tidak persegi. */
+body input[type="checkbox"][type="checkbox"][type="checkbox"] {
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  appearance: none;
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px;
+  margin-right: 6px;
+  vertical-align: -4px;
+  border: 1.5px solid var(--er-border-strong);
+  border-radius: 6px;
+  background-color: var(--er-surface);
+  background-image: none;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 12px 12px;
+  cursor: pointer;
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease, transform .1s ease;
+}
+/* Hover: kotak kosong diberi latar biru lembut; kotak tercentang TETAP biru (sedikit lebih gelap)
+   agar tidak tampak seperti belum dicentang. */
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:hover:not(:disabled):not(:checked):not(:indeterminate) {
+  border-color: var(--er-primary);
+  background-color: var(--er-primary-soft);
+}
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:hover:not(:disabled):checked,
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:hover:not(:disabled):indeterminate {
+  border-color: var(--er-primary-hover);
+  background-color: var(--er-primary-hover);
+}
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:focus { outline: none; }
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:focus-visible { box-shadow: 0 0 0 4px var(--er-primary-ring); }
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:active:not(:disabled) { transform: scale(.92); }
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:checked {
+  border-color: var(--er-primary);
+  background-color: var(--er-primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.5 8.5l3 3 6-7' stroke='white' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+}
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:indeterminate {
+  border-color: var(--er-primary);
+  background-color: var(--er-primary);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8h8' stroke='white' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:disabled {
+  cursor: not-allowed;
+  opacity: .55;
+  background-color: var(--er-surface-2);
+}
+body input[type="checkbox"][type="checkbox"][type="checkbox"]:checked:disabled {
+  background-color: var(--er-muted);
+  border-color: var(--er-muted);
+}
+/* label di samping checkbox ikut bisa diklik & sejajar */
+body input[type="checkbox"] + label,
+body input[type="checkbox"] + span { cursor: pointer; vertical-align: middle; }
+body input[type="file"].form-control { padding: .45rem .6rem; }
+body input[type="file"]::file-selector-button {
+  border: 0; border-radius: var(--er-radius-sm);
+  background: var(--er-primary-soft); color: var(--er-primary);
+  font-weight: 600; padding: .4rem .8rem; margin-right: .75rem; cursor: pointer;
+}
+
+/* Select2 (beberapa form memakai select2) */
+body .select2-container--default .select2-selection--single,
+body .select2-container--default .select2-selection--multiple {
+  border-radius: var(--er-radius) !important;
+  border-color: var(--er-border-strong) !important;
+  min-height: 42px;
+}
+body .select2-container--default .select2-selection--single .select2-selection__rendered { line-height: 40px; }
+body .select2-container--default .select2-selection--single .select2-selection__arrow { height: 40px; }
+body .select2-dropdown { border-radius: var(--er-radius); border-color: var(--er-border-strong); overflow: hidden; }
+
+/* ---------- Tabel ---------- */
+body .table-responsive {
+  border: 1px solid var(--er-border);
+  border-radius: 12px;
+  background: var(--er-surface);
+}
+body .table-responsive > .table { margin-bottom: 0; }
+body table.table {
+  width: 100% !important;
+  margin-left: 0 !important;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--er-text-2);
+}
+body table.table tr td,
+body table.table tr th {
+  border: 0 !important;
+  border-bottom: 1px solid var(--er-border) !important;
+  padding: .8rem 1rem;
+  vertical-align: middle;
+}
+body table.table tbody tr:last-child td { border-bottom: 0 !important; }
+body table.table thead,
+body table.table thead tr {
+  background-color: var(--er-head-bg) !important;
+  color: var(--er-muted) !important;
+}
+body table.table thead td,
+body table.table thead th {
+  font-size: 12px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: .04em;
+  color: var(--er-muted);
+  line-height: 1.35;
+  border-right: 1px solid var(--er-border) !important;   /* pemisah tipis untuk header bertingkat */
+}
+body table.table thead td:last-child,
+body table.table thead th:last-child { border-right: 0 !important; }
+body table.table thead tr:first-child td:first-child { border-top-left-radius: 12px; }
+body table.table thead tr:first-child td:last-child  { border-top-right-radius: 12px; }
+body table.table.table-hover tbody tr:hover > td,
+body table.table tbody tr:hover > td { background-color: var(--er-row-hover); }
+body table.table tbody td { font-size: 14px; }
+
+/* Kolom textarea di tabel (kokurikuler/catatan wali kelas) */
+body table.table textarea {
+  border: 1px solid var(--er-border-strong) !important;
+  border-radius: var(--er-radius-sm);
+  padding: 6px 8px;
+  width: 100%;
+  min-width: 160px;
+  background: var(--er-surface);
+  color: var(--er-text);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+body table.table textarea:focus { outline: none; border-color: var(--er-primary) !important; box-shadow: 0 0 0 3px var(--er-primary-ring); }
+body table.table textarea:disabled { background: var(--er-surface-2); color: var(--er-muted); }
+
+/* Paginasi (select jumlah baris & halaman) */
+body #select-jml-per-page,
+body #select-page {
+  background-color: var(--er-surface) !important;
+  border-radius: var(--er-radius);
+}
+
+/* ---------- Ikon aksi (menggantikan ikon PNG) ---------- */
+.er-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--er-radius);
+  font-size: 18px;
+  line-height: 1;
+  vertical-align: middle;
+  transition: background-color .15s ease, color .15s ease, transform .1s ease, box-shadow .15s ease;
+}
+a:hover > .er-act, .er-act:hover { transform: translateY(-1px); box-shadow: var(--er-shadow-sm); }
+.er-act-edit   { background: var(--er-warning-soft); color: var(--er-warning); }
+.er-act-delete { background: var(--er-danger-soft);  color: var(--er-danger); }
+.er-act-view   { background: var(--er-info-soft);    color: var(--er-info); }
+.er-act-print  { background: var(--er-neutral-soft); color: var(--er-text-2); }
+a:hover > .er-act-edit   { background: var(--er-warning); color: #fff; }
+a:hover > .er-act-delete { background: var(--er-danger);  color: #fff; }
+a:hover > .er-act-view   { background: var(--er-info);    color: #fff; }
+a:hover > .er-act-print  { background: var(--er-text-2);  color: var(--er-surface); }
+/* jarak antar tombol aksi yang berdampingan */
+td a + a > .er-act, td .er-act + .er-act { margin-left: 4px; }
+
+/* ---------- Status ya/tidak (menggantikan check.png / cross.png) ---------- */
+.er-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  font-size: 16px;
+  line-height: 1;
+}
+.er-status-yes { background: var(--er-success-soft); color: var(--er-success); }
+.er-status-no  { background: var(--er-neutral-soft); color: #94a3b8; }
+.er-status-bad { background: var(--er-danger-soft);  color: var(--er-danger); }
+
+/* ---------- Label/badge berwarna lembut ---------- */
+.er-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+.er-badge-blue   { background: #eaf1fe; color: #1d4ed8; border-color: #d3e2fd; }
+.er-badge-green  { background: #e7f6ec; color: #15803d; border-color: #cdebd7; }
+.er-badge-yellow { background: #fef5d9; color: #a16207; border-color: #f8e6ad; }
+.er-badge-gray   { background: var(--er-neutral-soft); color: var(--er-muted); border-color: var(--er-border); }
+[data-pc-theme="dark"] .er-badge-blue   { background: rgba(37, 99, 235, .18);  color: #93b4fb; border-color: rgba(37, 99, 235, .35); }
+[data-pc-theme="dark"] .er-badge-green  { background: rgba(22, 163, 74, .18);  color: #86d6a2; border-color: rgba(22, 163, 74, .35); }
+[data-pc-theme="dark"] .er-badge-yellow { background: rgba(234, 179, 8, .16);  color: #f2cf66; border-color: rgba(234, 179, 8, .32); }
+
+/* ---------- Ringkasan data upload: Total / Valid / Invalid ---------- */
+body .er-upload-ringkasan {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 4px;
+}
+body .er-upload-ringkasan[hidden] { display: none; }
+body .er-stat {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--er-border);
+  background: var(--er-surface);
+  color: var(--er-text-2);
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.2;
+  box-shadow: var(--er-shadow-sm);
+}
+body .er-stat i { font-size: 17px; }
+body .er-stat b { font-size: 15px; font-weight: 750; margin-left: 2px; font-variant-numeric: tabular-nums; }
+body .er-stat-total   { background: var(--er-surface-2); }
+body .er-stat-total i { color: var(--er-muted); }
+body .er-stat-total b { color: var(--er-text); }
+body .er-stat-valid   { background: #e8f7ee; border-color: #c9ead5; color: #166534; }
+body .er-stat-valid i { color: #16a34a; }
+body .er-stat-invalid { background: var(--er-surface-2); color: var(--er-muted); }
+body .er-stat-invalid.is-active { background: #fdecec; border-color: #f7c6c6; color: #b91c1c; }
+body .er-stat-invalid.is-active i { color: #dc2626; }
+[data-pc-theme="dark"] body .er-stat-valid { background: rgba(22, 163, 74, .14); border-color: rgba(22, 163, 74, .4); color: #86d6a2; }
+[data-pc-theme="dark"] body .er-stat-invalid.is-active { background: rgba(239, 68, 68, .14); border-color: rgba(239, 68, 68, .45); color: #fca5a5; }
+
+/* ---------- Filter "Lihat Hanya Data Invalid" (halaman upload) ----------
+   Chip peringatan yang menonjol + jumlah baris invalid (diisi include_script.js).
+   Status: .has-invalid (ada data invalid), .is-clean (semua valid), :has(:checked) (filter aktif). */
+body .er-filter-invalid {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 12px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 999px;
+  border: 1.5px solid #f3c969;
+  background: #fff8e6;
+  color: #92400e;
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+  user-select: none;
+  box-shadow: 0 1px 2px rgba(146, 64, 14, .08);
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease, box-shadow .15s ease;
+}
+body .er-filter-invalid:hover { border-color: #e9a923; box-shadow: 0 0 0 4px rgba(245, 158, 11, .18); }
+body .er-filter-invalid input[type="checkbox"][type="checkbox"][type="checkbox"] { margin: 0; vertical-align: middle; }
+body .er-filter-invalid input[type="checkbox"][type="checkbox"][type="checkbox"]:not(:checked) { border-color: #e0a63a; }
+body .er-filter-invalid__icon { font-size: 18px; color: #d97706; }
+body .er-filter-invalid__count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+}
+body .er-filter-invalid__count[hidden] { display: none; }
+
+/* Ada data invalid & filter belum aktif: denyut halus untuk menarik perhatian */
+body .er-filter-invalid.has-invalid:not(:has(input:checked)) { animation: er-pulse-warning 2s ease-out infinite; }
+@keyframes er-pulse-warning {
+  0%   { box-shadow: 0 0 0 0 rgba(245, 158, 11, .45); }
+  70%  { box-shadow: 0 0 0 10px rgba(245, 158, 11, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  body .er-filter-invalid.has-invalid:not(:has(input:checked)) { animation: none; }
+}
+
+/* Filter aktif: chip merah tegas */
+body .er-filter-invalid:has(input:checked) {
+  background: #fdecec;
+  border-color: #ef4444;
+  color: #b91c1c;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, .14);
+}
+body .er-filter-invalid:has(input:checked) .er-filter-invalid__icon { color: #dc2626; }
+body .er-filter-invalid input[type="checkbox"][type="checkbox"][type="checkbox"]:checked { background-color: #dc2626; border-color: #dc2626; }
+
+/* Tidak ada data invalid: chip hijau tenang */
+body .er-filter-invalid.is-clean { background: #e8f7ee; border-color: #9fd8b3; color: #166534; box-shadow: none; }
+body .er-filter-invalid.is-clean .er-filter-invalid__icon { color: #16a34a; }
+body .er-filter-invalid.is-clean .er-filter-invalid__count { background: #16a34a; }
+body .er-filter-invalid.is-clean input[type="checkbox"][type="checkbox"][type="checkbox"]:not(:checked) { border-color: #86c99d; }
+
+[data-pc-theme="dark"] body .er-filter-invalid { background: rgba(245, 158, 11, .12); border-color: rgba(245, 158, 11, .45); color: #f6c86a; }
+[data-pc-theme="dark"] body .er-filter-invalid:has(input:checked) { background: rgba(239, 68, 68, .14); border-color: rgba(239, 68, 68, .55); color: #fca5a5; }
+[data-pc-theme="dark"] body .er-filter-invalid.is-clean { background: rgba(22, 163, 74, .14); border-color: rgba(22, 163, 74, .45); color: #86d6a2; }
+
+/* Angka rekap yang bisa diklik (halaman siswa per kelas) -> chip */
+body .metric-clickable {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--er-primary-soft);
+  color: var(--er-primary);
+  text-decoration: none;
+  font-weight: 600;
+  transition: background-color .15s ease, color .15s ease;
+}
+body .metric-clickable:hover { background: var(--er-primary); color: #fff; }
+
+/* ---------- Modal kustom halaman ---------- */
+body .modal {
+  background-color: rgba(15, 23, 42, 0.45);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+body .modal-content {
+  border-radius: 18px;
+  border: 1px solid var(--er-border);
+  box-shadow: var(--er-shadow-lg);
+  padding: 24px;
+  background: var(--er-surface);
+}
+body .modal-content > .close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 999px;
+  color: var(--er-muted);
+  background: var(--er-neutral-soft);
+  line-height: 1;
+  transition: background-color .15s ease, color .15s ease;
+}
+body .modal-content > .close:hover { background: var(--er-danger-soft); color: var(--er-danger); }
+
+/* Tombol "Kembali" */
+body .back-btn-inline {
+  border-radius: var(--er-radius);
+  border-color: var(--er-border-strong);
+  color: var(--er-text-2);
+  background: var(--er-surface);
+  box-shadow: var(--er-shadow-sm);
+}
+body .back-btn-inline:hover { background: var(--er-surface-2); color: var(--er-primary); border-color: var(--er-primary); }
+
+/* Loader overlay */
+body #loader-overlay {
+  background: rgba(244, 246, 251, 0.75) !important;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* ---------- Tata letak ---------- */
+/* item grid konten tidak boleh melebar mengikuti tabel lebar; tabel menggulir di dalam .table-responsive */
+body .pc-content .grid > * { min-width: 0; }
+
+/* ---------- Layar sempit ---------- */
+@media (max-width: 900px) {
+  /* baris pencarian/filter (flex inline) boleh membungkus agar tidak melebar keluar layar */
+  body .card .card-header [style*="display: flex"],
+  body .card .card-header [style*="display:flex"] { flex-wrap: wrap; }
+  body .card .card-header [style*="width: 165px"] { width: 100% !important; }
+  /* beberapa halaman memberi area pencarian lebar tetap 2000px (inline) -> ikuti lebar layar */
+  body #search-area { width: auto !important; max-width: 100%; }
+  body .card .card-header select.form-control,
+  body .card .card-header input.form-control { min-width: 0; }
+}
+
+/* ---------- Mode gelap: seragamkan permukaan dengan palet tema ---------- */
+[data-pc-theme="dark"] body { background-color: var(--er-bg); color: var(--er-text-2); }
+[data-pc-theme="dark"] body .pc-sidebar { background: linear-gradient(180deg, var(--er-sidebar-bg) 0%, var(--er-sidebar-bg-2) 100%); }
+[data-pc-theme="dark"] body .pc-header { background-color: color-mix(in srgb, var(--er-bg) 80%, transparent); }
+[data-pc-theme="dark"] body .card,
+[data-pc-theme="dark"] body .card .card-header,
+[data-pc-theme="dark"] body .dropdown-menu { background-color: var(--er-surface); border-color: var(--er-border); }
+[data-pc-theme="dark"] body .form-control,
+[data-pc-theme="dark"] body .form-select,
+[data-pc-theme="dark"] body table.table textarea { background-color: var(--er-surface-2); border-color: var(--er-border-strong) !important; color: var(--er-text); }
+[data-pc-theme="dark"] body .form-control:disabled { background-color: var(--er-bg); }
+[data-pc-theme="dark"] body .dropdown-item { color: var(--er-text-2); }
+[data-pc-theme="dark"] body .dropdown-item:hover { background-color: var(--er-row-hover); }
+[data-pc-theme="dark"] body #loader-overlay { background: rgba(11, 18, 32, 0.7) !important; }
+
+/* ---------- Halaman login ---------- */
+body .auth-main .card {
+  border-radius: var(--er-radius-xl);
+  box-shadow: var(--er-shadow-lg);
+  border: 1px solid var(--er-border);
+}
+body .auth-main .card .btn-primary { min-width: 140px; padding: .7rem 1.4rem; }
+body .auth-main .form-control { padding: .75rem 1rem; }
+body .auth-main .auth-bg span { filter: saturate(.9); }

@@ -2,11 +2,10 @@
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
 
-$query_list     = "SELECT DISTINCT TAHUN_PELAJARAN FROM tb_penilaian ORDER BY TAHUN_PELAJARAN DESC";    
-$db_ext         = mysqli_query($db_connect,$query_list);
+$query_list     = "SELECT DISTINCT TAHUN_PELAJARAN FROM tb_penilaian ORDER BY TAHUN_PELAJARAN DESC"; $query_list_params = [];    
+$db_ext         = db_query($db_connect, $query_list, $query_list_params);
 
 if(mysqli_num_rows($db_ext) > 0){
-    // $data                       = mysqli_fetch_array($db_ext);
     while ($data = mysqli_fetch_array($db_ext)) 
     {
         $jdata[] = $data;

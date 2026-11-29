@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -48,7 +49,7 @@
                     <div id="preview-data" class="mt-4" style="display:none;">
                         <h5>Preview Data:</h5>
                         <div style='display: inline-block'>
-                             &nbsp;&nbsp;&nbsp;&nbsp;<input id="kat-status-valid" type="checkbox"><span style="color:black !important; font-weight:bold;"> Lihat Hanya Data Invalid</span>
+                             <label class="er-filter-invalid" for="kat-status-valid" title="Tampilkan hanya baris yang tidak valid"><input id="kat-status-valid" type="checkbox"><i class="ti ti-alert-triangle er-filter-invalid__icon"></i><span class="er-filter-invalid__text">Lihat Hanya Data Invalid</span><span class="er-filter-invalid__count" hidden></span></label>
                         </div>
                         <div class="table-responsive">
                             <table class="table" id="preview-table">
@@ -180,7 +181,6 @@
                     success: function(response){
                         var data = JSON.parse(response);
                         if(data.isSuccessful){
-                            // showPreview(data.data);
                             loadDataPenilaianTemp('Y');
                         } else {
                             $("#loader-overlay").css("display", "none");
@@ -242,21 +242,21 @@
             data.forEach(function(row){
                 var statusValid = "";
                 if(row.STATUS_VALID == "Y"){
-                    statusValid = "<center><img src='../assets/images/check.png' width='30px' title='Valid'></center>";
+                    statusValid = "<center><span class='er-status er-status-yes' title='Valid' aria-label='Valid'><i class='ti ti-check'></i></span></center>";
                 } else {
-                    statusValid = "<center><img src='../assets/images/cross.png' width='30px' title='Tidak Valid'></center>";
+                    statusValid = "<center><span class='er-status er-status-bad' title='Tidak Valid' aria-label='Tidak Valid'><i class='ti ti-x'></i></span></center>";
                 }
                 
                 tbody += `<tr>
                     <td>${statusValid}</td>
-                    <td><textarea rows="2" style="font-weight:bolder; min-width:100px; max-width:300px;">`+row.KETERANGAN+`</textarea></td>
-                    <td>${row.TAHUN_PELAJARAN}</td>
-                    <td>${row.SEMESTER}</td>
-                    <td>${row.KELAS}</td>
-                    <td>${row.NIS}</td>
-                    <td>${row.NAMA_SISWA}</td>
-                    <td>${row.MITRA_DU_DI}</td>
-                    <td>${row.LOKASI}</td>
+                    <td><textarea rows="2" style="font-weight:bolder; min-width:100px; max-width:300px;">`+escapeHtml(row.KETERANGAN)+`</textarea></td>
+                    <td>${escapeHtml(row.TAHUN_PELAJARAN)}</td>
+                    <td>${escapeHtml(row.SEMESTER)}</td>
+                    <td>${escapeHtml(row.KELAS)}</td>
+                    <td>${escapeHtml(row.NIS)}</td>
+                    <td>${escapeHtml(row.NAMA_SISWA)}</td>
+                    <td>${escapeHtml(row.MITRA_DU_DI)}</td>
+                    <td>${escapeHtml(row.LOKASI)}</td>
                 </tr>`;
             });
             $("#preview-table tbody").html(tbody);

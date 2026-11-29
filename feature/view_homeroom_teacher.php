@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -117,7 +118,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
 
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
@@ -164,7 +164,7 @@
       $("#btn-search-siswa").click(function(){
         var searchType            = $("#search-type").val();
         var searchVal             = $("#search-val").val();
-        var page                  = $("#select-page").val();
+        var page                  = 1; // pencarian baru selalu mulai dari halaman 1
         var jmlPerPage            = $("#select-jml-per-page").val();
         var searchTahunAjaran     = $("#search-tahun-pelajaran").val();
         
@@ -175,17 +175,16 @@
         }
         
         if((searchType == "" || searchVal == "") && searchTahunAjaran == ""){
-          loadDataWaliKelas('','','',1,10);
+          loadDataWaliKelas('','','',1,jmlPerPage);
         } else {
           loadDataWaliKelas(searchType,searchVal,searchTahunAjaran,page,jmlPerPage);
         }
       });
 
       $("#select-jml-per-page, #select-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
-        $("#search-semester").val("");
-        $("#search-tahun-pelajaran").val("");
+        // Filter pencarian tetap berlaku saat berpindah halaman.
+        // Ganti jumlah baris per halaman -> kembali ke halaman 1.
+        if (this.id === "select-jml-per-page") { $("#select-page").val("1"); }
         var searchType            = $("#search-type").val();
         var searchVal             = $("#search-val").val();
         var page                  = $("#select-page").val();
@@ -228,11 +227,11 @@
             var v_selected  = "";
             for(var i=0; i < jdata.data.length; i++){
               tb_siswa += "<tr>";
-              tb_siswa += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].TAHUN_PELAJARAN + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].KELAS + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].NIP + "</td>";
-              tb_siswa += "<td>" + jdata.data[i].NAMA_GURU + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].KELAS) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].NIP) + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NAMA_GURU) + "</td>";
               tb_siswa += `<td style='text-align: center;'>
                               <a href='ubah_wali_kelas?datasent=` + encodeURIComponent(encryptJSON({
                                   nipNama: jdata.data[i].NIP + " - " + jdata.data[i].NAMA_GURU,
@@ -240,18 +239,18 @@
                                   tahunAjaran: jdata.data[i].TAHUN_PELAJARAN,
                                   keterangan: jdata.data[i].KETERANGAN
                               }, '<?=$session_key?>')) + `'>
-                                  <img style='display: inline-block' src='../assets/images/edit-orange.png' width='30px' title='ubah'>
+                                  <span class='er-act er-act-edit' title='ubah' aria-label='ubah'><i class='ti ti-pencil'></i></span>
                               </a>
-                              <a id='btn-delete-siswa' href='#' onclick='deleteDataWaliKelas("` + jdata.data[i].NIP + `","` + jdata.data[i].KELAS + `","` + jdata.data[i].TAHUN_PELAJARAN + `")'>
-                                  <img style='display: inline-block' src='../assets/images/delete-red.png' width='30px' title='hapus'>
+                              <a id='btn-delete-siswa' href='#' onclick='deleteDataWaliKelas("` + escapeJsAttr(jdata.data[i].NIP) + `","` + escapeJsAttr(jdata.data[i].KELAS) + `","` + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + `")'>
+                                  <span class='er-act er-act-delete' title='hapus' aria-label='hapus'><i class='ti ti-trash'></i></span>
                               </a>
                           </td>`;
               tb_siswa += "</tr>";
             }
 
             $("#tb-siswa").html(tb_siswa);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
             $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
 
             for(var i=1; i <= jdata.jml_page; i++){

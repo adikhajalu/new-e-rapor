@@ -1,12 +1,14 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KESISWAAN');
 require '../vendor/autoload.php';
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 $response = [
     "isSuccessful" => false,
+    "ret" => "-1",
     "msg" => "",
     "data" => []
 ];
@@ -52,13 +54,13 @@ try {
             }
         }
 
-        $v_tahun_pelajaran  = mysqli_real_escape_string($db_connect, trim($data[0]));
-        $v_semester         = mysqli_real_escape_string($db_connect, trim($data[1]));
-        $v_id_eskul         = mysqli_real_escape_string($db_connect, trim($data[2]));
+        $v_tahun_pelajaran  = (string) trim($data[0]);
+        $v_semester         = (string) trim($data[1]);
+        $v_id_eskul         = (string) trim($data[2]);
         $v_nama_eskul       = mysqli_real_escape_string($db_connect, trim($data[3]));
-        $v_kelas            = mysqli_real_escape_string($db_connect, trim($data[4]));
-        $v_nis              = mysqli_real_escape_string($db_connect, trim($data[5]));
-        $v_na               = mysqli_real_escape_string($db_connect, trim($data[6]));
+        $v_kelas            = (string) trim($data[4]);
+        $v_nis              = (string) trim($data[5]);
+        $v_na               = (string) trim($data[6]);
 
         // Pastikan minimal NIS dan Nama Siswa terisi
         if (!empty($v_id_eskul) && !empty($v_nama_eskul) && !empty($v_nis) && !empty($v_kelas) && !empty($v_tahun_pelajaran) && !empty($v_semester) && !empty($v_na)) {
@@ -100,30 +102,29 @@ try {
         $v_keterangan       = "";
 
         $query_count        = "SELECT COUNT(1) CNT_ROW FROM tb_penilaian_exr A 
-                                WHERE 1=1 AND UPPER(ID_EKSTRAKURIKULER) = UPPER('$v_id_eskul') AND UPPER(NIS) = UPPER(trim('$v_nis')) AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester') ";
-        $db_ext             = mysqli_query($db_connect,$query_count);
+                                WHERE 1=1 AND ID_EKSTRAKURIKULER = ? AND NIS = trim(?) AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? "; $query_count_params = [$v_id_eskul, $v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester];
+        $db_ext             = db_query($db_connect, $query_count, $query_count_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_exist      = $data_count['CNT_ROW'];
         $v_status_valid_ext = ($v_total_exist > 0) ? "T" : "Y";
         $v_keterangan_ext   = ($v_total_exist > 0) ? "Siswa sudah pernah dinilai sebelumnya." : "";
 
-        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_penilaian_exr_temp A WHERE 1=1 AND UPPER(ID_EKSTRAKURIKULER) = UPPER('$v_id_eskul') AND UPPER(NIS) = UPPER(trim('$v_nis')) AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester') AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id')";
-        $db_ext             = mysqli_query($db_connect,$query_count_temp);
+        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_penilaian_exr_temp A WHERE 1=1 AND ID_EKSTRAKURIKULER = ? AND NIS = trim(?) AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? AND PETUGAS_REKAM = ?"; $query_count_temp_params = [$v_id_eskul, $v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester, $session_user_id];
+        $db_ext             = db_query($db_connect, $query_count_temp, $query_count_temp_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_exist_temp = $data_count['CNT_ROW'];
         $v_status_valid_temp= ($v_total_exist_temp > 0) ? "T" : "Y";
         $v_keterangan_temp  = ($v_total_exist_temp > 0) ? "Data duplikat pada template excel." : "";
         
-        $query_count_nis    = "SELECT COUNT(1) CNT_ROW FROM tb_siswa A WHERE 1=1 AND UPPER(nis) = UPPER('$v_nis') AND UPPER(kelas) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester')";
-        // var_dump($query_count_nis);die;
-        $db_ext             = mysqli_query($db_connect,$query_count_nis);
+        $query_count_nis    = "SELECT COUNT(1) CNT_ROW FROM tb_siswa A WHERE 1=1 AND nis = ? AND kelas = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ?"; $query_count_nis_params = [$v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester];
+        $db_ext             = db_query($db_connect, $query_count_nis, $query_count_nis_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_cek_nis    = $data_count['CNT_ROW'];
         $v_status_valid_nis = ($v_total_cek_nis < 1) ? "T" : "Y";
         $v_keterangan_nis   = ($v_total_cek_nis < 1) ? "Data Siswa dengan NIS, Kelas dan Tahun Ajaran tersebut tidak ditemukan." : "";
 
-        $query_count_jadwal = "SELECT COUNT(1) CNT_ROW FROM tb_jadwal_penilaian WHERE CURDATE() BETWEEN TGL_AWAL AND TGL_AKHIR AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester')";
-        $db_ext             = mysqli_query($db_connect,$query_count_jadwal);
+        $query_count_jadwal = "SELECT COUNT(1) CNT_ROW FROM tb_jadwal_penilaian WHERE CURDATE() BETWEEN TGL_AWAL AND TGL_AKHIR AND TAHUN_PELAJARAN = ? AND SEMESTER = ?"; $query_count_jadwal_params = [$v_tahun_pelajaran, $v_semester];
+        $db_ext             = db_query($db_connect, $query_count_jadwal, $query_count_jadwal_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_cek_jadwal = $data_count['CNT_ROW'];
         $v_status_valid_jadwal = ($v_total_cek_jadwal < 1) ? "T" : "Y";
@@ -166,9 +167,8 @@ try {
         
         if(trim($v_id_eskul) != "" || trim($v_nama_eskul) != "" || trim($v_nis) != "" || trim($v_kelas) != "" || trim($v_tahun_pelajaran) != "" || trim($v_semester) != "" || trim($v_na) != ""){
             $query  = "INSERT INTO tb_penilaian_exr_temp (ID_EKSTRAKURIKULER, NIS, KELAS, TAHUN_PELAJARAN, SEMESTER, NILAI_AKHIR, STATUS_VALID, KETERANGAN, TGL_REKAM, PETUGAS_REKAM)
-                        VALUES (trim('$v_id_eskul'), trim(UPPER('$v_nis')), trim(UPPER('$v_kelas')), trim(UPPER('$v_tahun_pelajaran')), trim('$v_semester'), trim('$v_na'), '$v_status_valid', '$v_keterangan', NOW(), '$session_user_id') ";
-            // var_dump($query);die;
-            $db_ext = mysqli_query($db_connect,$query);
+                        VALUES (trim(?), trim(UPPER(?)), trim(UPPER(?)), trim(UPPER(?)), trim(?), trim(?), ?, ?, NOW(), ?) "; $query_params = [$v_id_eskul, $v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester, $v_na, $v_status_valid, $v_keterangan, $session_user_id];
+            $db_ext = db_query($db_connect, $query, $query_params);
         }
         
     }
@@ -177,9 +177,9 @@ try {
         $response['msg'] = "Data tidak ditemukan di file.";
     } else {
         $response['isSuccessful'] = true;
+        $response['ret'] = "1";
         $response['msg'] = "Sukses membaca data.";
         $response['ret'] = "1";
-        // $response['data'] = $jdata;
     }
 } catch (Exception $e) {
     $response['msg'] = "Gagal membaca file, pastikan data di excel sudah terisi dengan benar: " . $e->getMessage();

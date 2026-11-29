@@ -1,9 +1,10 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KESISWAAN');
 
-$v_tahun_pelajaran  = $_POST['tahunAjaran'];
-$v_semester         = $_POST['semester'];
+$v_tahun_pelajaran  = ($_POST['tahunAjaran'] ?? '');
+$v_semester         = ($_POST['semester'] ?? '');
 $v_val_semester     = "";
 
 if(strtoupper($v_semester) == 'GENAP')
@@ -15,9 +16,9 @@ else
     $v_val_semester = ".1";
 }
 
-$v_filter          = " AND TAHUN_PELAJARAN = '$v_tahun_pelajaran' ";
-$query_kelas       = "SELECT KELAS FROM tb_wali_kelas WHERE 1=1 $v_filter ORDER BY KELAS"; 
-$db_ext            = mysqli_query($db_connect,$query_kelas);
+$v_filter          = " AND TAHUN_PELAJARAN = ? "; $v_filter_params = [$v_tahun_pelajaran];
+$query_kelas       = "SELECT KELAS FROM tb_wali_kelas WHERE 1=1 $v_filter ORDER BY KELAS"; $query_kelas_params = [...$v_filter_params]; 
+$db_ext            = db_query($db_connect, $query_kelas, $query_kelas_params);
 
 if(mysqli_num_rows($db_ext) > 0){
     while ($data = mysqli_fetch_array($db_ext)) 

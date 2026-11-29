@@ -2,7 +2,6 @@
   include_once '../includes/session.php';
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
-  $datasent = isset($_GET['datasent']) ? $_GET['datasent'] : '-';
 ?>
 
     <!-- [ Main Content ] start -->
@@ -66,7 +65,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
 
@@ -107,7 +105,8 @@
 
   <script type="text/javascript">
     $(document).ready(function(){
-        var dataDecrypt = decryptJSON(decodeURIComponent('<?php echo $datasent; ?>'), '<?=$session_key?>');
+        // NIP selalu diambil dari sesi di server; parameter ini hanya untuk tampilan.
+        var dataDecrypt = { nip: <?= json_encode($session_user_id) ?> };
 
         $("#btn-tutup").click(function(){
            window.location.href = "../dashboard";

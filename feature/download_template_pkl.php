@@ -1,10 +1,12 @@
 <?php
+include_once '../includes/session.php';
+require_role('KURIKULUM');
 require '../vendor/autoload.php';
 include '../koneksi/koneksi.php';
 
-$v_tahun_pelajaran      = $_GET['tahunAjaran'];
-$v_semester             = $_GET['semester'];
-$v_jml_data             = $_GET['jmlData'];
+$v_tahun_pelajaran      = ($_GET['tahunAjaran'] ?? '');
+$v_semester             = ($_GET['semester'] ?? '');
+$v_jml_data             = ($_GET['jmlData'] ?? '');
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -80,8 +82,8 @@ $sheet->getStyle('A2:G2')->applyFromArray([
 
 $rownum = 3;
 for($i=3; $i<$v_jml_data + 3; $i++){
-        $sheet->setCellValue('A'.$rownum, $v_tahun_pelajaran);
-        $sheet->setCellValue('B'.$rownum, $v_semester);
+        $sheet->setCellValueExplicit('A'.$rownum, (string) $v_tahun_pelajaran, DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit('B'.$rownum, (string) $v_semester, DataType::TYPE_STRING);
         $sheet->setCellValue('C'.$rownum, '');
         $sheet->setCellValue('D'.$rownum, '');
         $sheet->setCellValue('E'.$rownum, '');

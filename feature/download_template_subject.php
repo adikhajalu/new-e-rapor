@@ -1,11 +1,14 @@
 <?php
+include_once '../includes/session.php';
+require_role('KURIKULUM');
 require '../vendor/autoload.php';
 include '../koneksi/koneksi.php';
 
-$v_jml          = isset($_GET['jmlRow']) ? intval($_GET['jmlRow']) : 10;
-$v_tahun_ajaran = isset($_GET['tahunAjaran']) ? $_GET['tahunAjaran'] : '';
+$v_jml          = isset($_GET['jmlRow']) ? intval(($_GET['jmlRow'] ?? '')) : 10;
+$v_tahun_ajaran = isset($_GET['tahunAjaran']) ? ($_GET['tahunAjaran'] ?? '') : '';
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 // Buat spreadsheet baru
@@ -60,8 +63,8 @@ $sheet->getStyle('E2')->applyFromArray([
 
 
 // Query kategori
-$query_kategori = "SELECT A.* FROM tb_kategori_mapel A WHERE tahun_pelajaran = '$v_tahun_ajaran' ORDER BY A.ID_KATEGORI_MAPEL";
-$db_ext1 = mysqli_query($db_connect, $query_kategori);
+$query_kategori = "SELECT A.* FROM tb_kategori_mapel A WHERE tahun_pelajaran = ? ORDER BY A.ID_KATEGORI_MAPEL"; $query_kategori_params = [$v_tahun_ajaran];
+$db_ext1 = db_query($db_connect, $query_kategori, $query_kategori_params);
 $listKategori = [];
 while ($row = mysqli_fetch_assoc($db_ext1)) {
     $listKategori[] = $row['ID_KATEGORI_MAPEL'] . '#' . $row['NAMA_KATEGORI_MAPEL'];
@@ -72,8 +75,8 @@ $kategoriStr = '"' . implode(',', $listKategori) . '"';
 $query_sub_kategori = "SELECT X.* FROM (
                             SELECT A.*, (SELECT tahun_pelajaran FROM tb_kategori_mapel WHERE id_kategori_mapel = A.id_kategori_mapel) AS tahun_pelajaran FROM tb_sub_kategori_mapel A ORDER BY A.ID_SUB_KATEGORI_MAPEL
                         ) X
-                        WHERE X.tahun_pelajaran = '$v_tahun_ajaran'";
-$db_ext2 = mysqli_query($db_connect, $query_sub_kategori);
+                        WHERE X.tahun_pelajaran = ?"; $query_sub_kategori_params = [$v_tahun_ajaran];
+$db_ext2 = db_query($db_connect, $query_sub_kategori, $query_sub_kategori_params);
 $listSubKategori = [];
 while ($row = mysqli_fetch_assoc($db_ext2)) {
     $listSubKategori[] = $row['ID_SUB_KATEGORI_MAPEL'] . '#' . $row['NAMA_SUB_KATEGORI_MAPEL'];
@@ -88,7 +91,7 @@ for ($i = 3; $i < $v_jml + 3; $i++) {
     $sheet->setCellValue('A'.$i, '');
     $sheet->setCellValue('B'.$i, '--Pilih Kategori--');
     $sheet->setCellValue('C'.$i, '--Pilih Sub Kategori--');
-    $sheet->setCellValue('D'.$i, $v_tahun_ajaran);
+    $sheet->setCellValueExplicit('D'.$i, (string) $v_tahun_ajaran, DataType::TYPE_STRING);
      // Lindungi kolom D agar tidak bisa diedit
      $sheet->getStyle('D'.$i)->getProtection()->setLocked(true);
      $sheet->getStyle('D'.$i)->applyFromArray([

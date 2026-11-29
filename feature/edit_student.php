@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
   $datasent = isset($_GET['datasent']) ? $_GET['datasent'] : '-';
@@ -109,7 +110,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
     
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
@@ -151,13 +151,12 @@
 
   <script type="text/javascript">
     $(document).ready(function(){
-        var dataDecrypt = decryptJSON(decodeURIComponent('<?php echo $datasent; ?>'), '<?=$session_key?>');
+        var dataDecrypt = decryptJSON(decodeURIComponent(<?= json_encode($datasent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>), '<?=$session_key?>');
         
         generateTahunAjaran();
         loadDataSiswa(dataDecrypt.nis,dataDecrypt.kelas,dataDecrypt.tahunAjaran);//dataDecrypt.semester,
 
         $("#nis").prop({"disabled": true, "style":"background-color:#D3D3D3 !important"});
-        // $("#select-semester").prop({"disabled": true, "style":"background-color:#D3D3D3 !important"});
         
         $("#btn-simpan").click(function(){
             var nis             = $("#nis").val();
@@ -166,7 +165,6 @@
             var kelas           = $("#kelas").val();
             var urut            = $("#urut").val();
             var tahunAjaran     = $("#select-tahun-ajaran").val();
-            // var semester        = $("#select-semester").val();
             var keterangan      = $("#keterangan").val();
             var konfirmasi      = confirm("Apakah data yang akan disimpan sudah benar?");
 
@@ -206,7 +204,6 @@
                 data: {
                     nis             : nis,
                     kelas           : kelas,
-                    // semester        : semester,
                     tahunAjaran  : tahunAjaran
                 },
             success: function(response){
@@ -220,7 +217,6 @@
                 $("#kelas").val(split_kelas[0]);
                 $("#urut").val(split_kelas[1]);
                 $("#select-tahun-ajaran").val(jdata.data[0].TAHUN_PELAJARAN);
-                // $("#select-semester").val(jdata.data[0].SEMESTER);
                 $("#keterangan").val(jdata.data[0].KETERANGAN);
             } else {
                 alert(jdata.msg);
@@ -241,7 +237,6 @@
                     alamat              : alamat,
                     kelas               : kelas,
                     tahunAjaran      : tahunAjaran,
-                    // semester            : semester,
                     keterangan          : keterangan,
                     nisOld              : dataDecrypt.nis,
                     kelasOld            : dataDecrypt.kelas,

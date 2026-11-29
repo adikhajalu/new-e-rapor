@@ -1,23 +1,22 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
-$v_nis                  = mysqli_real_escape_string($db_connect, $_POST['nis']);
-$v_nama_siswa           = mysqli_real_escape_string($db_connect, $_POST['namaSiswa']);
-$v_alamat               = mysqli_real_escape_string($db_connect, $_POST['alamat']);
-$v_kelas                = mysqli_real_escape_string($db_connect, $_POST['kelas']);
-$v_tahun_pelajaran      = mysqli_real_escape_string($db_connect, $_POST['tahunAjaran']);
-// $v_semester             = mysqli_real_escape_string($db_connect, $_POST['semester']);
-$v_keterangan           = mysqli_real_escape_string($db_connect, $_POST['keterangan']);
-$v_nis_old              = mysqli_real_escape_string($db_connect, $_POST['nisOld']);
-$v_kelas_old            = mysqli_real_escape_string($db_connect, $_POST['kelasOld']);
-$v_tahun_pelajaran_old  = mysqli_real_escape_string($db_connect, $_POST['tahunAjaranOld']);
-// $v_semester_old         = mysqli_real_escape_string($db_connect, $_POST['semesterOld']);
-$v_filter_old           = " AND UPPER(NIS) = UPPER('$v_nis_old') AND UPPER(KELAS) = UPPER('$v_kelas_old') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran_old') "; // AND UPPER(SEMESTER) = UPPER('$v_semester_old')
+$v_nis                  = mysqli_real_escape_string($db_connect, ($_POST['nis'] ?? ''));
+$v_nama_siswa           = (string) ($_POST['namaSiswa'] ?? '');
+$v_alamat               = (string) ($_POST['alamat'] ?? '');
+$v_kelas                = (string) ($_POST['kelas'] ?? '');
+$v_tahun_pelajaran      = (string) ($_POST['tahunAjaran'] ?? '');
+$v_keterangan           = (string) ($_POST['keterangan'] ?? '');
+$v_nis_old              = (string) ($_POST['nisOld'] ?? '');
+$v_kelas_old            = (string) ($_POST['kelasOld'] ?? '');
+$v_tahun_pelajaran_old  = (string) ($_POST['tahunAjaranOld'] ?? '');
+$v_filter_old           = " AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? "; $v_filter_old_params = [$v_nis_old, $v_kelas_old, $v_tahun_pelajaran_old]; // AND SEMESTER = '$v_semester_old'
 
 if($v_kelas_old <> $v_kelas || $v_tahun_pelajaran_old <> $v_tahun_pelajaran) {
-    $query_cek  = "SELECT * FROM tb_penilaian WHERE 1=1 $v_filter_old ";
-    $row        = mysqli_num_rows(mysqli_query($db_connect, $query_cek));
+    $query_cek  = "SELECT * FROM tb_penilaian WHERE 1=1 $v_filter_old "; $query_cek_params = [...$v_filter_old_params];
+    $row        = mysqli_num_rows(db_query($db_connect, $query_cek, $query_cek_params));
 
     if($row > 0){
         $jsondata["isSuccessful"]   = false;
@@ -27,8 +26,8 @@ if($v_kelas_old <> $v_kelas || $v_tahun_pelajaran_old <> $v_tahun_pelajaran) {
         exit();
     }
 
-    $query_count_wali   = "SELECT COUNT(1) CNT_ROW FROM tb_wali_kelas A WHERE 1=1 AND UPPER(kelas) = UPPER('$v_kelas') AND tahun_pelajaran = '$v_tahun_pelajaran'";
-    $row                = mysqli_num_rows(mysqli_query($db_connect, $query_count_wali));
+    $query_count_wali   = "SELECT COUNT(1) CNT_ROW FROM tb_wali_kelas A WHERE 1=1 AND kelas = ? AND tahun_pelajaran = ?"; $query_count_wali_params = [$v_kelas, $v_tahun_pelajaran];
+    $row                = mysqli_num_rows(db_query($db_connect, $query_count_wali, $query_count_wali_params));
     if($row > 0){
         $jsondata["isSuccessful"]   = false;
         $jsondata["ret"]            = "-1";
@@ -38,10 +37,10 @@ if($v_kelas_old <> $v_kelas || $v_tahun_pelajaran_old <> $v_tahun_pelajaran) {
     }
 }
 
-$query          = "UPDATE tb_siswa SET NAMA_SISWA = TRIM('$v_nama_siswa'), KELAS = UPPER('$v_kelas'), TAHUN_PELAJARAN = '$v_tahun_pelajaran', KETERANGAN = '$v_keterangan', TGL_UBAH = NOW(), PETUGAS_UBAH = '$session_user_id', ALAMAT = TRIM('$v_alamat') 
-                    WHERE 1=1 $v_filter_old ";
+$query          = "UPDATE tb_siswa SET NAMA_SISWA = TRIM(?), KELAS = UPPER(?), TAHUN_PELAJARAN = ?, KETERANGAN = ?, TGL_UBAH = NOW(), PETUGAS_UBAH = ?, ALAMAT = TRIM(?) 
+                    WHERE 1=1 $v_filter_old "; $query_params = [$v_nama_siswa, $v_kelas, $v_tahun_pelajaran, $v_keterangan, $session_user_id, $v_alamat, ...$v_filter_old_params];
 try{
-    $db_ext         = mysqli_query($db_connect,$query);
+    $db_ext         = db_query($db_connect, $query, $query_params);
 
     if($db_ext == true)
     {
@@ -64,12 +63,11 @@ try{
         $jsondata["msg"] = "Sudah terdapat data siswa dengan data yang sama, silakan cek kembali.";
     } else {
         $jsondata["msg"]        = "Gagal ubah data, silakan coba beberapa saat lagi.";
-        $jsondata["sysErrMsg"]  = $e->getMessage();
+        error_log($e->getMessage()); // detail error tidak dikirim ke browser
     }
     echo json_encode($jsondata);
     exit();
 }
-
 
 
 ?>

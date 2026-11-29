@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>

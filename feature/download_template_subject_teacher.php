@@ -1,12 +1,15 @@
 <?php
+include_once '../includes/session.php';
+require_role('KURIKULUM');
 require '../vendor/autoload.php';
 include '../koneksi/koneksi.php';
 
-$v_tahun_pelajaran  = $_GET['tahunAjaran'];
-$v_semester         = $_GET['semester'];
-$v_jml              = isset($_GET['jmlRow']) ? intval($_GET['jmlRow']) : 10;
+$v_tahun_pelajaran  = ($_GET['tahunAjaran'] ?? '');
+$v_semester         = ($_GET['semester'] ?? '');
+$v_jml              = isset($_GET['jmlRow']) ? intval(($_GET['jmlRow'] ?? '')) : 10;
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 // Buat spreadsheet baru
@@ -64,11 +67,10 @@ $sheet->getStyle('A:E')->getProtection()->setLocked(false);
 
 
 // Query kategori
-$query_kategori = "SELECT A.* FROM tb_mapel A WHERE A.TAHUN_PELAJARAN = '$v_tahun_pelajaran' AND A.SEMESTER = '$v_semester' ORDER BY A.NAMA_MAPEL";
-$db_ext1 = mysqli_query($db_connect, $query_kategori);
+$query_kategori = "SELECT A.* FROM tb_mapel A WHERE A.TAHUN_PELAJARAN = ? AND A.SEMESTER = ? ORDER BY A.NAMA_MAPEL"; $query_kategori_params = [$v_tahun_pelajaran, $v_semester];
+$db_ext1 = db_query($db_connect, $query_kategori, $query_kategori_params);
 $listMapel = [];
 while ($row = mysqli_fetch_assoc($db_ext1)) {
-    // $listMapel[] = $row['ID_MAPEL_SEMESTER'] . '#' . $row['NAMA_MAPEL'];
     $namaMapel = str_replace(', ', '，', $row['NAMA_MAPEL']);
     $listMapel[] = $row['ID_MAPEL_SEMESTER'] . '#' . $namaMapel;
 }
@@ -77,8 +79,8 @@ $mapelStr = '"' . implode(',', $listMapel) . '"';
 // Isi baris kosong sesuai jumlah yang diminta
 $rownum = 3;
 for ($i = 3; $i < $v_jml + 3; $i++) {
-    $sheet->setCellValue('A'.$i, $v_tahun_pelajaran);
-    $sheet->setCellValue('B'.$i, $v_semester);
+    $sheet->setCellValueExplicit('A'.$i, (string) $v_tahun_pelajaran, DataType::TYPE_STRING);
+    $sheet->setCellValueExplicit('B'.$i, (string) $v_semester, DataType::TYPE_STRING);
     $sheet->setCellValue('C'.$i, '');
     $sheet->setCellValue('D'.$i, '--Pilih Mapel--');
     $sheet->setCellValue('E'.$i, '');

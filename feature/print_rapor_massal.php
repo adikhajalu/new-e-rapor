@@ -1,5 +1,6 @@
 <?php
     include_once '../includes/session.php';
+    require_role('GURU');
     include_once '../koneksi/koneksi.php';
 
     $v_tahun_pelajaran  = isset($_GET['tahunAjaran']) ? $_GET['tahunAjaran'] : '';
@@ -7,13 +8,19 @@
     $v_kelas            = isset($_GET['kelas']) ? $_GET['kelas'] : '';
     $v_tempat           = isset($_GET['tempatDiberikan']) ? $_GET['tempatDiberikan'] : '-';
     $v_tanggal          = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
+
+    // Hanya wali kelas yang bersangkutan (atau Admin/Kurikulum).
+    require_kelas_access($db_connect, (string) $v_kelas, (string) $v_tahun_pelajaran);
+
+    // Penanda bahwa print_rapor2.php di-include dari halaman ini (bukan diakses langsung).
+    define('ERAPOR_PRINT_MASSAL', true);
 ?>
 
 <!doctype html>
 <html lang="id">
 <head>
     <meta charset="utf-8">
-    <title>Rapor-<?=$v_kelas.'-'.$v_tahun_pelajaran.'-'.$v_semester.'-'.date("Y-m-d-H:i:s");?></title>
+    <title>Rapor-<?=htmlspecialchars((string) ($v_kelas.'-'.$v_tahun_pelajaran.'-'.$v_semester.'-'.date("Y-m-d-H:i:s")));?></title>
     <style>
         /* @page { size: A4; margin: 15mm; } */  /* A4 */
         /*@page { size: 216mm 356mm; margin: 15mm; } */ /* Legal */
@@ -126,19 +133,18 @@
 
 <?php
     
-    $v_filter          = " AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester') ";
+    $v_filter          = " AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? "; $v_filter_params = [$v_kelas, $v_tahun_pelajaran, $v_semester];
     $query_detil       = "SELECT B.*, 
-                           (SELECT (SELECT A1.NAMA FROM tb_user A1 WHERE A1.NIP = A.NIP) FROM tb_wali_kelas A WHERE A.KELAS = B.KELAS AND A.TAHUN_PELAJARAN = B.TAHUN_PELAJARAN) NAMA_WALI_KELAS,
+                           (SELECT (SELECT A1.NAMA FROM tb_user A1 WHERE A1.NIP = A.NIP LIMIT 1) FROM tb_wali_kelas A WHERE A.KELAS = B.KELAS AND A.TAHUN_PELAJARAN = B.TAHUN_PELAJARAN LIMIT 1) NAMA_WALI_KELAS,
                             CASE WHEN   
                                 (SELECT COUNT(1) FROM tb_penilaian A WHERE A.NIS = B.NIS AND A.KELAS = B.KELAS AND A.TAHUN_PELAJARAN = B.TAHUN_PELAJARAN AND A.SEMESTER IN ('Gasal','Genap') AND NILAI_AKHIR < 80) > 0
                             THEN 'T'
                             ELSE 'Y'
                             END STATUS_NAIK_KELAS
-                        FROM tb_siswa B WHERE 1=1 $v_filter"; 
+                        FROM tb_siswa B WHERE 1=1 $v_filter"; $query_detil_params = [...$v_filter_params]; 
 
-                        // var_dump($query_detil); exit();
 
-    $db_ext             = mysqli_query($db_connect,$query_detil);
+    $db_ext             = db_query($db_connect, $query_detil, $query_detil_params);
     if(mysqli_num_rows($db_ext) > 0){
         while ($data = mysqli_fetch_array($db_ext)) 
         {

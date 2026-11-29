@@ -1,6 +1,7 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
 // Function untuk kategorikan error message
 function getErrorCategory($errorCode, $errorMsg) {
@@ -12,25 +13,26 @@ function getErrorCategory($errorCode, $errorMsg) {
         case 1305:
             return "Database error: Procedure tidak ditemukan.";
         default:
-            return "Error: " . $errorMsg;
+            error_log($errorMsg); // detail hanya di log server
+            return "Gagal memproses data, silakan coba beberapa saat lagi.";
     }
 }
 
-$v_nip                  = mysqli_real_escape_string($db_connect, $_POST['nip']);
-$v_kelas                = mysqli_real_escape_string($db_connect, $_POST['kelas']);
-$v_tahun_ajaran         = mysqli_real_escape_string($db_connect, $_POST['tahunAjaran']);
-$v_keterangan           = mysqli_real_escape_string($db_connect, $_POST['keterangan']);
-$v_old_kelas            = mysqli_real_escape_string($db_connect, $_POST['oldKelas']);
-$v_old_tahun_ajaran     = mysqli_real_escape_string($db_connect, $_POST['oldTahunAjaran']);
-$v_filter_old           = " AND UPPER(NIP) = UPPER('$v_nip') AND UPPER(KELAS) = UPPER('$v_old_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_old_tahun_ajaran') ";
+$v_nip                  = (string) ($_POST['nip'] ?? '');
+$v_kelas                = (string) ($_POST['kelas'] ?? '');
+$v_tahun_ajaran         = (string) ($_POST['tahunAjaran'] ?? '');
+$v_keterangan           = (string) ($_POST['keterangan'] ?? '');
+$v_old_kelas            = (string) ($_POST['oldKelas'] ?? '');
+$v_old_tahun_ajaran     = (string) ($_POST['oldTahunAjaran'] ?? '');
+$v_filter_old           = " AND NIP = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? "; $v_filter_old_params = [$v_nip, $v_old_kelas, $v_old_tahun_ajaran];
 
 
-$query          = "UPDATE tb_wali_kelas SET KELAS = TRIM('$v_kelas'), TAHUN_PELAJARAN = TRIM('$v_tahun_ajaran'), KETERANGAN = TRIM('$v_keterangan'), TGL_UBAH = NOW(), PETUGAS_UBAH = '$session_user_id'
-                    WHERE 1=1 $v_filter_old ";
+$query          = "UPDATE tb_wali_kelas SET KELAS = TRIM(?), TAHUN_PELAJARAN = TRIM(?), KETERANGAN = TRIM(?), TGL_UBAH = NOW(), PETUGAS_UBAH = ?
+                    WHERE 1=1 $v_filter_old "; $query_params = [$v_kelas, $v_tahun_ajaran, $v_keterangan, $session_user_id, ...$v_filter_old_params];
 
 try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $db_ext = mysqli_query($db_connect, $query);
+    $db_ext = db_query($db_connect, $query, $query_params);
 
     $jsondata["isSuccessful"]   = true;
     $jsondata["ret"]            = "1";

@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -30,7 +31,7 @@
                     <div id="preview-data" class="mt-4" style="display:none;">
                         <h5>Preview Data:</h5> <br>
                         <div style='display: inline-block'>
-                             &nbsp;&nbsp;&nbsp;&nbsp;<input id="kat-status-valid" type="checkbox"><span style="color:black !important; font-weight:bold;"> Lihat Hanya Data Invalid</span>
+                             <label class="er-filter-invalid" for="kat-status-valid" title="Tampilkan hanya baris yang tidak valid"><input id="kat-status-valid" type="checkbox"><i class="ti ti-alert-triangle er-filter-invalid__icon"></i><span class="er-filter-invalid__text">Lihat Hanya Data Invalid</span><span class="er-filter-invalid__count" hidden></span></label>
                         </div>
                         <div class="table-responsive">
                             <table class="table" id="preview-table">
@@ -199,19 +200,19 @@
             data.forEach(function(row){
                 var statusValid = "";
                 if(row.STATUS_VALID == "Y"){
-                    statusValid = "<center><img src='../assets/images/check.png' width='30px' title='Valid'></center>";
+                    statusValid = "<center><span class='er-status er-status-yes' title='Valid' aria-label='Valid'><i class='ti ti-check'></i></span></center>";
                 } else {
-                    statusValid = "<center><img src='../assets/images/cross.png' width='30px' title='Tidak Valid'></center>";
+                    statusValid = "<center><span class='er-status er-status-bad' title='Tidak Valid' aria-label='Tidak Valid'><i class='ti ti-x'></i></span></center>";
                 }
 
                 tbody += `<tr>
                     <td>${statusValid}</td>
-                    <td>${row.KETERANGAN}</td>
-                    <td>${row.NIS}</td>
-                    <td>${row.NAMA_SISWA}</td>
-                    <td>${row.ALAMAT}</td>
-                    <td>${row.KELAS}</td>
-                    <td>${row.TAHUN_PELAJARAN}</td>
+                    <td>${escapeHtml(row.KETERANGAN)}</td>
+                    <td>${escapeHtml(row.NIS)}</td>
+                    <td>${escapeHtml(row.NAMA_SISWA)}</td>
+                    <td>${escapeHtml(row.ALAMAT)}</td>
+                    <td>${escapeHtml(row.KELAS)}</td>
+                    <td>${escapeHtml(row.TAHUN_PELAJARAN)}</td>
                 </tr>`;
             });
             $("#preview-table tbody").html(tbody);

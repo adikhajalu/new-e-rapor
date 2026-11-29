@@ -1,4 +1,10 @@
-
+<?php
+// Partial: hanya boleh di-include oleh print_rapor_massal.php.
+if (!defined('ERAPOR_PRINT_MASSAL')) {
+    http_response_code(403);
+    exit('Akses ditolak.');
+}
+?>
 <div class="page">
     <header>
         <img src="../assets/images/logo-kemenprin.png" alt="Logo" width="160px">
@@ -25,21 +31,21 @@
                     "Desember"
                 ];
 
-        $v_filter_siswa     = " AND UPPER(NIS) = UPPER('$v_nis') AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester') ";
+        $v_filter_siswa     = " AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? "; $v_filter_siswa_params = [$v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester];
         $query_detil_siswa  = "SELECT B.*, 
-                             (SELECT A1.NIP FROM tb_wali_kelas A1 WHERE A1.TAHUN_PELAJARAN = UPPER('$v_tahun_pelajaran') AND UPPER(A1.KELAS) = UPPER('$v_kelas')) NIP_WALI_KELAS,
-                             (SELECT (SELECT A1.NAMA FROM tb_user A1 WHERE A1.NIP = A.NIP) FROM tb_wali_kelas A WHERE A.KELAS = B.KELAS AND A.TAHUN_PELAJARAN = B.TAHUN_PELAJARAN) NAMA_WALI_KELAS,
+                             (SELECT A1.NIP FROM tb_wali_kelas A1 WHERE A1.TAHUN_PELAJARAN = ? AND A1.KELAS = ? LIMIT 1) NIP_WALI_KELAS,
+                             (SELECT (SELECT A1.NAMA FROM tb_user A1 WHERE A1.NIP = A.NIP LIMIT 1) FROM tb_wali_kelas A WHERE A.KELAS = B.KELAS AND A.TAHUN_PELAJARAN = B.TAHUN_PELAJARAN LIMIT 1) NAMA_WALI_KELAS,
                               (
                                 SELECT COUNT(1) CNT 
                                 FROM (
                                 SELECT NILAI.ID_MAPEL, SUM(NILAI.NILAI_AKHIR) JUMLAH_NILAI, COUNT(1) JUMLAH_MAPEL_SEMESTER
                                 FROM tb_penilaian NILAI
-                                WHERE UPPER(NILAI.NIS) = UPPER('$v_nis')
-                                        AND UPPER(NILAI.KELAS) = UPPER('$v_kelas')
-                                        AND UPPER(NILAI.TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran')
+                                WHERE NILAI.NIS = ?
+                                        AND NILAI.KELAS = ?
+                                        AND NILAI.TAHUN_PELAJARAN = ?
                                         AND EXISTS (
                                         SELECT 1 FROM tb_mapel MPL
-                                        WHERE MPL.ID_MAPEL = NILAI.ID_MAPEL AND MPL.ID_KATEGORI_MAPEL IN (SELECT X.ID_KATEGORI_MAPEL FROM tb_kategori_mapel X WHERE X.TAHUN_PELAJARAN = '$v_tahun_pelajaran' AND UPPER(X.NAMA_KATEGORI_MAPEL) NOT LIKE '%KEJURUAN%')
+                                        WHERE MPL.ID_MAPEL = NILAI.ID_MAPEL AND MPL.ID_KATEGORI_MAPEL IN (SELECT X.ID_KATEGORI_MAPEL FROM tb_kategori_mapel X WHERE X.TAHUN_PELAJARAN = ? AND X.NAMA_KATEGORI_MAPEL NOT LIKE '%KEJURUAN%')
                                         ) 
                                         GROUP BY NILAI.ID_MAPEL
                                 ) Z
@@ -50,12 +56,12 @@
                                 FROM (
                                 SELECT NILAI.ID_MAPEL, SUM(NILAI.NILAI_AKHIR) JUMLAH_NILAI, COUNT(1) JUMLAH_MAPEL_SEMESTER
                                 FROM tb_penilaian NILAI
-                                WHERE UPPER(NILAI.NIS) = UPPER('$v_nis')
-                                        AND UPPER(NILAI.KELAS) = UPPER('$v_kelas')
-                                        AND UPPER(NILAI.TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran')
+                                WHERE NILAI.NIS = ?
+                                        AND NILAI.KELAS = ?
+                                        AND NILAI.TAHUN_PELAJARAN = ?
                                         AND EXISTS (
                                         SELECT 1 FROM tb_mapel MPL
-                                        WHERE MPL.ID_MAPEL = NILAI.ID_MAPEL AND MPL.ID_KATEGORI_MAPEL = (SELECT X.ID_KATEGORI_MAPEL FROM tb_kategori_mapel X WHERE X.TAHUN_PELAJARAN = '$v_tahun_pelajaran' AND UPPER(X.NAMA_KATEGORI_MAPEL)  LIKE '%KEJURUAN%')
+                                        WHERE MPL.ID_MAPEL = NILAI.ID_MAPEL AND MPL.ID_KATEGORI_MAPEL IN (SELECT X.ID_KATEGORI_MAPEL FROM tb_kategori_mapel X WHERE X.TAHUN_PELAJARAN = ? AND X.NAMA_KATEGORI_MAPEL LIKE '%KEJURUAN%')
                                         ) 
                                         GROUP BY NILAI.ID_MAPEL
                                 ) Z
@@ -64,12 +70,12 @@
                               (
                                 SELECT COUNT(1) CNT
                                 FROM (
-                                    SELECT ((X.KEHADIRAN)/(X.KEHADIRAN+X.IZIN+X.TANPA_KETERANGAN+X.SAKIT)*100) RATA2_KEHADIRAN 
+                                    SELECT (X.KEHADIRAN / NULLIF(X.KEHADIRAN+X.IZIN+X.TANPA_KETERANGAN+X.SAKIT, 0) * 100) RATA2_KEHADIRAN 
                                     FROM tb_absensi_siswa X
                                     WHERE 1=1
-                                    AND X.NIS = UPPER('$v_nis')
-                                    AND X.TAHUN_PELAJARAN = UPPER('$v_tahun_pelajaran')
-                                    AND X.KELAS = UPPER('$v_kelas')
+                                    AND X.NIS = ?
+                                    AND X.TAHUN_PELAJARAN = ?
+                                    AND X.KELAS = ?
                                 ) Z 
                                 WHERE 1=1
                                 AND Z.RATA2_KEHADIRAN < 80
@@ -79,15 +85,15 @@
                                 FROM (
                                     SELECT LEFT(X.NILAI_AKHIR, 1) NILAI_AKHIR FROM tb_penilaian_exr X
                                     WHERE 1=1
-                                    AND X.NIS = UPPER('$v_nis')
-                                    AND X.TAHUN_PELAJARAN = UPPER('$v_tahun_pelajaran')
-                                    AND UPPER(X.KELAS) = UPPER('$v_kelas')
+                                    AND X.NIS = ?
+                                    AND X.TAHUN_PELAJARAN = ?
+                                    AND X.KELAS = ?
                                 ) Z
                                 WHERE UPPER(Z.NILAI_AKHIR) NOT IN ('A','B')
                               ) AS JML_ESKUL_TIDAK_LULUS
-                        FROM tb_siswa B WHERE 1=1 $v_filter"; 
+                        FROM tb_siswa B WHERE 1=1 $v_filter_siswa"; $query_detil_siswa_params = [$v_tahun_pelajaran, $v_kelas, $v_nis, $v_kelas, $v_tahun_pelajaran, $v_tahun_pelajaran, $v_nis, $v_kelas, $v_tahun_pelajaran, $v_tahun_pelajaran, $v_nis, $v_tahun_pelajaran, $v_kelas, $v_nis, $v_tahun_pelajaran, $v_kelas, ...$v_filter_siswa_params]; // sebelumnya $v_filter (filter kelas) sehingga data diambil dari siswa pertama di kelas 
 
-        $db_ext_siswa           = mysqli_query($db_connect,$query_detil_siswa);
+        $db_ext_siswa           = db_query($db_connect, $query_detil_siswa, $query_detil_siswa_params);
         $data_siswa             = mysqli_fetch_array($db_ext_siswa);
         $status_naik_kelas      = 'T';
         $css_tidak_naik_kelas   = 'style="text-decoration-line: line-through;"';
@@ -155,18 +161,18 @@
         <tr>
             <td width="20%">Nama Peserta Didik</td>
             <td width="2%">:</td>
-            <td><strong><span id="nama-siswa"><?=$data['NAMA_SISWA'];?></span></strong></td>
+            <td><strong><span id="nama-siswa"><?=htmlspecialchars((string) ($data['NAMA_SISWA']));?></span></strong></td>
             <td width="10%">Kelas</td>
             <td width="2%">:</td>
-            <td width="20%"><strong><span id="kelas"><?=$data['KELAS'];?></span></strong></td>
+            <td width="20%"><strong><span id="kelas"><?=htmlspecialchars((string) ($data['KELAS']));?></span></strong></td>
         </tr>
         <tr>
             <td>NIS / NISN</td>
             <td>:</td>
-            <td><strong><span id="nis"><?=$data['NIS'];?></span></strong></td>
+            <td><strong><span id="nis"><?=htmlspecialchars((string) ($data['NIS']));?></span></strong></td>
             <td>Fase</td>
             <td>:</td>
-            <td><strong><span id="fase"><?=$fase;?></span></strong></td>
+            <td><strong><span id="fase"><?=htmlspecialchars((string) ($fase));?></span></strong></td>
         </tr>
         <tr>
             <td>Nama Sekolah</td>
@@ -174,15 +180,15 @@
             <td><strong>SMK SMAK Padang</strong></td>
             <td>Semester</td>
             <td>:</td>
-            <td><strong><span id="semester"><?=$data['SEMESTER'];?></span></strong></td>
+            <td><strong><span id="semester"><?=htmlspecialchars((string) ($data['SEMESTER']));?></span></strong></td>
         </tr>
         <tr>
             <td>Alamat</td>
             <td>:</td>
-            <td><strong><span id="alamat"><?=$data['ALAMAT'];?></span></strong></td>
+            <td><strong><span id="alamat"><?=htmlspecialchars((string) ($data['ALAMAT']));?></span></strong></td>
             <td>Tahun Ajaran</td>
             <td>:</td>
-            <td><strong><span id="tahun-pelajaran"><?=$data['TAHUN_PELAJARAN'];?></span></strong></td>
+            <td><strong><span id="tahun-pelajaran"><?=htmlspecialchars((string) ($data['TAHUN_PELAJARAN']));?></span></strong></td>
         </tr>
     </table>
 
@@ -204,10 +210,9 @@
                                                     SELECT B.*, 
                                                         (SELECT A.ID_KATEGORI_MAPEL FROM tb_mapel A WHERE A.ID_MAPEL = B.ID_MAPEL AND A.SEMESTER = B.SEMESTER) ID_KATEGORI_MAPEL,
                                                         (SELECT A.ID_SUB_KATEGORI_MAPEL FROM tb_mapel A WHERE A.ID_MAPEL = B.ID_MAPEL AND A.SEMESTER = B.SEMESTER) ID_SUB_KATEGORI_MAPEL
-                                                    FROM tb_penilaian B WHERE 1=1 $v_filter_siswa) X ORDER BY X.ID_KATEGORI_MAPEL ASC, X.ID_SUB_KATEGORI_MAPEL ASC"; 
-                                            // var_dump($query_list_ktg);die;
+                                                    FROM tb_penilaian B WHERE 1=1 $v_filter_siswa) X ORDER BY X.ID_KATEGORI_MAPEL ASC, X.ID_SUB_KATEGORI_MAPEL ASC"; $query_list_ktg_params = [...$v_filter_siswa_params]; 
 
-                $db_list_ktg            = mysqli_query($db_connect,$query_list_ktg);
+                $db_list_ktg            = db_query($db_connect, $query_list_ktg, $query_list_ktg_params);
                 $nomor_urut             = 0;
                 $reset_no_by_ktg        = '';
                 $reset_no_by_sub_ktg    = '';
@@ -219,7 +224,7 @@
                             
 
                             echo "<tr>
-                                    <td class='urutan' colspan='4'><strong>. ".$data_list_ktg['NAMA_KATEGORI_MAPEL']."</strong></td>
+                                    <td class='urutan' colspan='4'><strong>. ".htmlspecialchars((string) $data_list_ktg['NAMA_KATEGORI_MAPEL'])."</strong></td>
                                   </tr>";
 
                             $v_kategori         = $data_list_ktg['ID_KATEGORI_MAPEL'];
@@ -234,9 +239,8 @@
                                                             (SELECT A.NAMA_MAPEL FROM tb_mapel A WHERE A.ID_MAPEL = B.ID_MAPEL AND A.SEMESTER = B.SEMESTER) NAMA_MAPEL,
                                                             (SELECT A.ID_KATEGORI_MAPEL FROM tb_mapel A WHERE A.ID_MAPEL = B.ID_MAPEL AND A.SEMESTER = B.SEMESTER) ID_KATEGORI_MAPEL,
                                                             (SELECT A.ID_SUB_KATEGORI_MAPEL FROM tb_mapel A WHERE A.ID_MAPEL = B.ID_MAPEL AND A.SEMESTER = B.SEMESTER) ID_SUB_KATEGORI_MAPEL
-                                                        FROM tb_penilaian B WHERE 1=1 $v_filter_siswa) X WHERE X.ID_KATEGORI_MAPEL = '$v_kategori' AND X.ID_SUB_KATEGORI_MAPEL IS NULL ORDER BY X.ID_KATEGORI_MAPEL ASC";
-                                                        // var_dump($q_ketegori_non_sub);die;
-                            $db_ext_ketegori_non_sub             = mysqli_query($db_connect,$q_ketegori_non_sub);  
+                                                        FROM tb_penilaian B WHERE 1=1 $v_filter_siswa) X WHERE X.ID_KATEGORI_MAPEL = ? AND X.ID_SUB_KATEGORI_MAPEL IS NULL ORDER BY X.ID_KATEGORI_MAPEL ASC"; $q_ketegori_non_sub_params = [...$v_filter_siswa_params, $v_kategori];
+                            $db_ext_ketegori_non_sub             = db_query($db_connect, $q_ketegori_non_sub, $q_ketegori_non_sub_params);  
                                  
                             while ($data_ketegori_non_sub = mysqli_fetch_array($db_ext_ketegori_non_sub)) {
                                 $nomor_urut = $nomor_urut + 1;
@@ -250,12 +254,12 @@
                             
                                     echo "<tr>
                                             <td rowspan='2'>".$nomor_urut."</td>
-                                            <td rowspan='2'>".$data_ketegori_non_sub['NAMA_MAPEL']."</td>
-                                            <td rowspan='2'>".$data_ketegori_non_sub['NILAI_AKHIR']."</td>
-                                            <td>".$data_ketegori_non_sub['CP_PLUS']."</td>
+                                            <td rowspan='2'>".htmlspecialchars((string) $data_ketegori_non_sub['NAMA_MAPEL'])."</td>
+                                            <td rowspan='2'>".htmlspecialchars((string) $data_ketegori_non_sub['NILAI_AKHIR'])."</td>
+                                            <td>".htmlspecialchars((string) $data_ketegori_non_sub['CP_PLUS'])."</td>
                                          </tr>
                                          <tr>
-                                            <td>".$data_ketegori_non_sub['CP_MIN']."</td>
+                                            <td>".htmlspecialchars((string) $data_ketegori_non_sub['CP_MIN'])."</td>
                                          </tr>";
                                 }
                             }
@@ -269,7 +273,7 @@
                             $nomor_urut = $nomor_urut + 1;
                             echo "<tr>
                                     <td>".$nomor_urut."</td>
-                                    <td colspan='3'>".$data_list_ktg['NAMA_SUB_KATEGORI_MAPEL']."</td>
+                                    <td colspan='3'>".htmlspecialchars((string) $data_list_ktg['NAMA_SUB_KATEGORI_MAPEL'])."</td>
                                  </tr>";
 
                             
@@ -282,9 +286,8 @@
                                                         (SELECT A.NAMA_MAPEL FROM tb_mapel A WHERE A.ID_MAPEL = B.ID_MAPEL AND A.SEMESTER = B.SEMESTER) NAMA_MAPEL,
                                                         (SELECT A.ID_KATEGORI_MAPEL FROM tb_mapel A WHERE A.ID_MAPEL = B.ID_MAPEL AND A.SEMESTER = B.SEMESTER) ID_KATEGORI_MAPEL,
                                                         (SELECT A.ID_SUB_KATEGORI_MAPEL FROM tb_mapel A WHERE A.ID_MAPEL = B.ID_MAPEL AND A.SEMESTER = B.SEMESTER) ID_SUB_KATEGORI_MAPEL
-                                                    FROM tb_penilaian B WHERE 1=1 $v_filter_siswa) X WHERE X.ID_KATEGORI_MAPEL = '$v_kategori' AND X.ID_SUB_KATEGORI_MAPEL = '$v_sub_kategori' ORDER BY X.ID_KATEGORI_MAPEL ASC, X.ID_SUB_KATEGORI_MAPEL ASC";
-                                                    // var_dump($q_ketegori_sub); die;
-                            $db_ext_ketegori_sub             = mysqli_query($db_connect,$q_ketegori_sub); 
+                                                    FROM tb_penilaian B WHERE 1=1 $v_filter_siswa) X WHERE X.ID_KATEGORI_MAPEL = ? AND X.ID_SUB_KATEGORI_MAPEL = ? ORDER BY X.ID_KATEGORI_MAPEL ASC, X.ID_SUB_KATEGORI_MAPEL ASC"; $q_ketegori_sub_params = [...$v_filter_siswa_params, $v_kategori, $v_sub_kategori];
+                            $db_ext_ketegori_sub             = db_query($db_connect, $q_ketegori_sub, $q_ketegori_sub_params); 
                             $urut_abjad = 0;    
                             while ($data_ketegori_sub = mysqli_fetch_array($db_ext_ketegori_sub)) {
                                 $urut_abjad = $urut_abjad + 1;
@@ -296,12 +299,12 @@
                                 echo "
                                         <tr>
                                             <td rowspan='2'></td>
-                                            <td rowspan='2'><ol type='a' start='".$urut_abjad."' style='margin-left:-30px'><li>".$data_ketegori_sub['NAMA_MAPEL']."</li></ol></td>
-                                            <td rowspan='2'>".$data_ketegori_sub['NILAI_AKHIR']."</td>
-                                            <td>".$data_ketegori_sub['CP_PLUS']."</td>
+                                            <td rowspan='2'><ol type='a' start='".$urut_abjad."' style='margin-left:-30px'><li>".htmlspecialchars((string) $data_ketegori_sub['NAMA_MAPEL'])."</li></ol></td>
+                                            <td rowspan='2'>".htmlspecialchars((string) $data_ketegori_sub['NILAI_AKHIR'])."</td>
+                                            <td>".htmlspecialchars((string) $data_ketegori_sub['CP_PLUS'])."</td>
                                         </tr>
                                         <tr>
-                                            <td>".$data_ketegori_sub['CP_MIN']."</td>
+                                            <td>".htmlspecialchars((string) $data_ketegori_sub['CP_MIN'])."</td>
                                         </tr>
                                         ";
 
@@ -328,7 +331,7 @@
         </thead>
         <tbody id="tb_kokurikuler">
             <tr>
-                <td style='text-align:center;'><br><?=$data['KOKURIKULER'];?><br><br></td>
+                <td style='text-align:center;'><br><?=htmlspecialchars((string) ($data['KOKURIKULER']));?><br><br></td>
             </tr>
         </tbody>
     </table>
@@ -351,9 +354,9 @@
             <?php
 
                 $query_exr       = "SELECT 
-                                            B.* FROM tb_pkl B WHERE 1=1 $v_filter_siswa"; 
+                                            B.* FROM tb_pkl B WHERE 1=1 $v_filter_siswa"; $query_exr_params = [...$v_filter_siswa_params]; 
 
-                $db_exr             = mysqli_query($db_connect,$query_exr);
+                $db_exr             = db_query($db_connect, $query_exr, $query_exr_params);
 
                 if(mysqli_num_rows($db_exr) > 0){
                     $v_nomor = 1;
@@ -361,8 +364,8 @@
                     {
                         echo "<tr>
                                 <td>".$v_nomor."</td>
-                                <td>".$data_exr['MITRA_DU_DI']."</td>
-                                <td>".$data_exr['LOKASI']."</td>
+                                <td>".htmlspecialchars((string) $data_exr['MITRA_DU_DI'])."</td>
+                                <td>".htmlspecialchars((string) $data_exr['LOKASI'])."</td>
                             </tr>";
                         
                         $v_nomor++;
@@ -376,9 +379,9 @@
     }
 
         $query_exr       = "SELECT ROW_NUMBER() OVER (ORDER BY B.ID_EKSTRAKURIKULER DESC, B.ID_EKSTRAKURIKULER DESC) AS NOMOR, 
-                                    B.*, (SELECT A.NAMA_EKSTRAKURIKULER FROM tb_ekstrakurikuler A WHERE A.ID_EKSTRAKURIKULER = B.ID_EKSTRAKURIKULER AND A.SEMESTER = B.SEMESTER) NAMA_EKSTRAKURIKULER FROM tb_penilaian_exr B WHERE 1=1 $v_filter_siswa"; 
+                                    B.*, (SELECT A.NAMA_EKSTRAKURIKULER FROM tb_ekstrakurikuler A WHERE A.ID_EKSTRAKURIKULER = B.ID_EKSTRAKURIKULER AND A.SEMESTER = B.SEMESTER) NAMA_EKSTRAKURIKULER FROM tb_penilaian_exr B WHERE 1=1 $v_filter_siswa"; $query_exr_params = [...$v_filter_siswa_params]; 
 
-        $db_exr             = mysqli_query($db_connect,$query_exr);
+        $db_exr             = db_query($db_connect, $query_exr, $query_exr_params);
 
         if(mysqli_num_rows($db_exr) > 0){
     ?>
@@ -395,9 +398,9 @@
                 while ($data_exr = mysqli_fetch_array($db_exr)) 
                 {
                     echo "<tr>
-                            <td>".$data_exr['NOMOR']."</td>
-                            <td>".$data_exr['NAMA_EKSTRAKURIKULER']."</td>
-                            <td>".$data_exr['NILAI_AKHIR']."</td>
+                            <td>".htmlspecialchars((string) $data_exr['NOMOR'])."</td>
+                            <td>".htmlspecialchars((string) $data_exr['NAMA_EKSTRAKURIKULER'])."</td>
+                            <td>".htmlspecialchars((string) $data_exr['NILAI_AKHIR'])."</td>
                         </tr>";
                 }
             ?>
@@ -413,25 +416,25 @@
             </thead>
             <tbody id="tb_absensi_siswa">
                 <?php
-                    $query_abs_sis  = "SELECT B.* FROM tb_absensi_siswa B WHERE 1=1 $v_filter_siswa"; 
+                    $query_abs_sis  = "SELECT B.* FROM tb_absensi_siswa B WHERE 1=1 $v_filter_siswa"; $query_abs_sis_params = [...$v_filter_siswa_params]; 
 
-                    $db_abs_sis     = mysqli_query($db_connect,$query_abs_sis);
+                    $db_abs_sis     = db_query($db_connect, $query_abs_sis, $query_abs_sis_params);
                     $data_abs_sis   = mysqli_fetch_array($db_abs_sis);
                 ?>
                 <tr>
                     <td width='50%'>Sakit</td>
                     <td width='1%'>:</td>
-                    <td><?=isset($data_abs_sis['SAKIT']) ? $data_abs_sis['SAKIT'] : '-';?> hari</td>
+                    <td><?=htmlspecialchars((string) (isset($data_abs_sis['SAKIT']) ? $data_abs_sis['SAKIT'] : '-'));?> hari</td>
                 </tr>
                 <tr>
                     <td>Izin</td>
                     <td>:</td>
-                    <td><?=isset($data_abs_sis['IZIN']) ? $data_abs_sis['IZIN'] : '-';?> hari</td>
+                    <td><?=htmlspecialchars((string) (isset($data_abs_sis['IZIN']) ? $data_abs_sis['IZIN'] : '-'));?> hari</td>
                 </tr>
                 <tr>
                     <td>Tanpa Keterangan</td></td>
                     <td>:</td></td>
-                    <td><?=isset($data_abs_sis['TANPA_KETERANGAN']) ? $data_abs_sis['TANPA_KETERANGAN'] : '-';?> hari</td>
+                    <td><?=htmlspecialchars((string) (isset($data_abs_sis['TANPA_KETERANGAN']) ? $data_abs_sis['TANPA_KETERANGAN'] : '-'));?> hari</td>
                 </tr>
             </tbody>
         </table>
@@ -443,7 +446,7 @@
             </thead>
             <tbody id="tb_catatan_wali_kelas">
                 <tr>
-                    <td style='text-align: center; height: 63px;' ><?=$data['CATATAN_WALI_KELAS'];?></td>
+                    <td style='text-align: center; height: 63px;' ><?=htmlspecialchars((string) ($data['CATATAN_WALI_KELAS']));?></td>
                 </tr>
             </tbody>
         </table>
@@ -480,7 +483,7 @@
     <table class="footnote">
         <tr>
             <td style="width:20%;"><strong>Diberikan di</strong></td>
-            <td colspan="2"><strong>: <span id="tempat-diberikan"><?=$v_tempat;?></span></strong></td>
+            <td colspan="2"><strong>: <span id="tempat-diberikan"><?=htmlspecialchars((string) ($v_tempat));?></span></strong></td>
         </tr>
         <tr>
             <td><strong>Tanggal</strong></td>
@@ -489,14 +492,14 @@
                 $hasil = date("j", $time) . " " . $bulan[date("n", $time)] . " " . date("Y", $time);
 
             ?>
-            <td colspan="2"><strong>: <span id="tgl-diberikan"><?=$hasil;?></span></strong></td>
+            <td colspan="2"><strong>: <span id="tgl-diberikan"><?=htmlspecialchars((string) ($hasil));?></span></strong></td>
         </tr>
         <tr>
             <td><strong>Keputusan</strong></td>
             <td colspan="2"><strong>:</strong></td>
         </tr>
         <tr>
-            <td colspan="3"><strong>Berdasarkan rapat kelulusan yang dilaksanakan dewan guru dan pertimbangan nilai semester 1 sampai 8, peserta didik dinyatakan :</strong> <?=$hasil_lulus;?></td>
+            <td colspan="3"><strong>Berdasarkan rapat kelulusan yang dilaksanakan dewan guru dan pertimbangan nilai semester 1 sampai 8, peserta didik dinyatakan :</strong> <?=htmlspecialchars((string) ($hasil_lulus));?></td>
         </tr>
     </table>
 
@@ -510,7 +513,7 @@
             <tr>
                 <td>Mengetahui</td>
                 <td></td>
-                <td><span id="tgl-cetak"><?php echo $v_tempat.", ".date("j") . " " . $bulan[date("n")] . " " . date("Y"); ?></span></td>
+                <td><span id="tgl-cetak"><?php echo htmlspecialchars((string) ($v_tempat.", ".date("j") . " " . $bulan[date("n")] . " " . date("Y"))); ?></span></td>
             </tr>
             <tr>
                 <td>Orang Tua/Wali</td>
@@ -525,12 +528,12 @@
             <tr>
                 <td>.........................................</td>
                 <td></td>
-                <td><u><span id="nama-wali-kelas"><?=$data_siswa['NAMA_WALI_KELAS'];?></span></u></td>
+                <td><u><span id="nama-wali-kelas"><?=htmlspecialchars((string) ($data_siswa['NAMA_WALI_KELAS']));?></span></u></td>
             </tr>
             <tr>
                 <td></td>
                 <td></td>
-                <td><span id="nip-wali-kelas"><?=$data_siswa['NIP_WALI_KELAS'];?></span></td>
+                <td><span id="nip-wali-kelas"><?=htmlspecialchars((string) ($data_siswa['NIP_WALI_KELAS']));?></span></td>
             </tr>
             <tr>
                 <td></td>
@@ -548,18 +551,18 @@
                 <td></td>
             </tr>
             <?php
-                $query_kepsek   = "SELECT B.* FROM tb_user B WHERE 1=1 AND B.STATUS_KEPALA_SEKOLAH = 'Y'"; 
-                $db_kepsek      = mysqli_query($db_connect,$query_kepsek);
+                $query_kepsek   = "SELECT B.NIP, B.NAMA FROM tb_user B WHERE 1=1 AND B.STATUS_KEPALA_SEKOLAH = 'Y'"; $query_kepsek_params = []; 
+                $db_kepsek      = db_query($db_connect, $query_kepsek, $query_kepsek_params);
                 $data_kepsek    = mysqli_fetch_array($db_kepsek);
             ?>
             <tr>
                 <td></td>
-                <td><u><span id="nama-kepsek"><?=$data_kepsek['NAMA'];?></span></u></td>
+                <td><u><span id="nama-kepsek"><?=htmlspecialchars((string) ($data_kepsek['NAMA']));?></span></u></td>
                 <td></td>
             </tr>
             <tr>
                 <td></td>
-                <td><span id="nip-kepsek"><?=$data_kepsek['NIP'];?></span></td>
+                <td><span id="nip-kepsek"><?=htmlspecialchars((string) ($data_kepsek['NIP']));?></span></td>
                 <td></td>
             </tr>
         </table>

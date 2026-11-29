@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
   $datasent = isset($_GET['datasent']) ? $_GET['datasent'] : '-';
@@ -94,7 +95,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
     
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
@@ -136,7 +136,7 @@
 
   <script type="text/javascript">
     $(document).ready(function(){
-        var dataDecrypt = decryptJSON(decodeURIComponent('<?php echo $datasent; ?>'), '<?=$session_key?>');
+        var dataDecrypt = decryptJSON(decodeURIComponent(<?= json_encode($datasent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>), '<?=$session_key?>');
         
         generateTahunAjaran();
         loadDataSubject(dataDecrypt.idMapel);
@@ -168,7 +168,6 @@
             var tahunAjaran      = $("#select-tahun-ajaran").val();
             var idKategoriMapel     = $("#select-category").val();
             var idSubKategoriMapel  = $("#select-sub-category").val();
-            // var semester        = $("#select-semester").val();
             var keterangan      = $("#keterangan").val();
 
             if(namaMapel == "" || tahunAjaran == "") // || semester == ""
@@ -207,7 +206,6 @@
             if(jdata.isSuccessful == true){
                 $("#nama-mapel").val(jdata.data[0].NAMA_MAPEL);
                 $("#select-tahun-ajaran").val(jdata.data[0].TAHUN_PELAJARAN);
-                // $("#select-semester").val(jdata.data[0].SEMESTER);
                 $("#keterangan").val(jdata.data[0].KETERANGAN);
                 loadCategory();
                 setTimeout(function() {   
@@ -234,7 +232,6 @@
                       tahunAjaran      : tahunAjaran,
                       idKategoriMapel     : idKategoriMapel,
                       idSubKategoriMapel  : idSubKategoriMapel,
-                      // semester            : semester,
                       keterangan          : keterangan,
                       idMapel              : dataDecrypt.idMapel
                   },
@@ -261,7 +258,7 @@
                 if (jdata.isSuccessful == true) {
                     var options = '<option value="">-- Pilih Kategori --</option>';
                     jdata.data.forEach(function(item) {
-                        options += "<option value='" + item.ID_KATEGORI_MAPEL + "'>" + item.NAMA_KATEGORI_MAPEL + "</option>";
+                        options += "<option value='" + escapeHtml(item.ID_KATEGORI_MAPEL) + "'>" + escapeHtml(item.NAMA_KATEGORI_MAPEL) + "</option>";
                     });
                     $("#select-category").html(options);
                     $("#select-category").prop("disabled", false);
@@ -287,7 +284,7 @@
                 if (jdata.isSuccessful == true) {
                     var options = '<option value="">-- Pilih Sub Kategori --</option>';
                     jdata.data.forEach(function(item) {
-                        options += "<option value='" + item.ID_SUB_KATEGORI_MAPEL + "'>" + item.NAMA_SUB_KATEGORI_MAPEL + "</option>";
+                        options += "<option value='" + escapeHtml(item.ID_SUB_KATEGORI_MAPEL) + "'>" + escapeHtml(item.NAMA_SUB_KATEGORI_MAPEL) + "</option>";
                     });
                     $("#select-sub-category").html(options);
                     $("#select-sub-category").prop("disabled", false);

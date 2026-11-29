@@ -1,19 +1,19 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KESISWAAN');
 
-$v_id_ekstrakurikuler   = mysqli_real_escape_string($db_connect, $_POST['idEkstrakurikuler']);
-$v_nis                  = mysqli_real_escape_string($db_connect, $_POST['nis']);
-$v_kelas                = mysqli_real_escape_string($db_connect, $_POST['kelas']);
-$v_tahun_pelajaran      = mysqli_real_escape_string($db_connect, $_POST['tahunAjaran']);
-$v_semester             = mysqli_real_escape_string($db_connect, $_POST['semester']);
-$v_nilai_akhir          = mysqli_real_escape_string($db_connect, $_POST['nilaiAkhir']);
-$v_filter               = " AND ID_EKSTRAKURIKULER = '$v_id_ekstrakurikuler' AND NIS = '$v_nis' AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester') ";
+$v_id_ekstrakurikuler   = (string) ($_POST['idEkstrakurikuler'] ?? '');
+$v_nis                  = (string) ($_POST['nis'] ?? '');
+$v_kelas                = (string) ($_POST['kelas'] ?? '');
+$v_tahun_pelajaran      = (string) ($_POST['tahunAjaran'] ?? '');
+$v_semester             = (string) ($_POST['semester'] ?? '');
+$v_nilai_akhir          = (string) ($_POST['nilaiAkhir'] ?? '');
+$v_filter               = " AND ID_EKSTRAKURIKULER = ? AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? "; $v_filter_params = [$v_id_ekstrakurikuler, $v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester];
 
-$query              = "UPDATE tb_penilaian_exr SET NILAI_AKHIR = '$v_nilai_akhir', TGL_UBAH = NOW(), PETUGAS_UBAH = '$session_user_id' 
-                        WHERE 1=1 $v_filter ";
-                        // var_dump($query); die;
-$db_ext             = mysqli_query($db_connect,$query);
+$query              = "UPDATE tb_penilaian_exr SET NILAI_AKHIR = ?, TGL_UBAH = NOW(), PETUGAS_UBAH = ? 
+                        WHERE 1=1 $v_filter "; $query_params = [$v_nilai_akhir, $session_user_id, ...$v_filter_params];
+$db_ext             = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {
@@ -29,8 +29,6 @@ if($db_ext == true)
     echo json_encode($jsondata);
     exit();
 }
-
-
 
 
 ?>

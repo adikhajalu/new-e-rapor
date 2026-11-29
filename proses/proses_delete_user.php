@@ -1,10 +1,11 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
-$v_nip              = $_POST['nip'];
-$query              = "DELETE FROM tb_user WHERE NIP = '$v_nip' ";
-$db_ext             = mysqli_query($db_connect,$query);
+$v_nip              = ($_POST['nip'] ?? '');
+$query              = "DELETE FROM tb_user WHERE NIP = ? "; $query_params = [$v_nip];
+$db_ext             = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {

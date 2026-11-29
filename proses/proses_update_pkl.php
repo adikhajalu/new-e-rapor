@@ -1,21 +1,22 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
-$v_nis              = mysqli_real_escape_string($db_connect, $_POST['nis']);
-$v_kelas            = mysqli_real_escape_string($db_connect, $_POST['kelas']);
-$v_tahun_pelajaran  = mysqli_real_escape_string($db_connect, $_POST['tahunAjaran']);
-$v_semester         = mysqli_real_escape_string($db_connect, $_POST['semester']);
-$v_mitra_du_di_old  = mysqli_real_escape_string($db_connect, $_POST['mitraDuDiOld']);
-$v_mitra_du_di_new  = mysqli_real_escape_string($db_connect, $_POST['mitraDuDiNew']);
-$v_lokasi           = mysqli_real_escape_string($db_connect, $_POST['lokasi']);
-$v_filter           = " AND UPPER(NIS) = UPPER('$v_nis') AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester') AND UPPER(MITRA_DU_DI) = UPPER('$v_mitra_du_di_old') ";
+$v_nis              = (string) ($_POST['nis'] ?? '');
+$v_kelas            = (string) ($_POST['kelas'] ?? '');
+$v_tahun_pelajaran  = (string) ($_POST['tahunAjaran'] ?? '');
+$v_semester         = (string) ($_POST['semester'] ?? '');
+$v_mitra_du_di_old  = (string) ($_POST['mitraDuDiOld'] ?? '');
+$v_mitra_du_di_new  = (string) ($_POST['mitraDuDiNew'] ?? '');
+$v_lokasi           = (string) ($_POST['lokasi'] ?? '');
+$v_filter           = " AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? AND MITRA_DU_DI = ? "; $v_filter_params = [$v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester, $v_mitra_du_di_old];
 
 try 
 {
-    $query              = "UPDATE tb_pkl SET MITRA_DU_DI = '$v_mitra_du_di_new', LOKASI = '$v_lokasi', TGL_UBAH = NOW(), PETUGAS_UBAH = '$session_user_id' 
-                            WHERE 1=1 $v_filter ";
-    $db_ext             = mysqli_query($db_connect,$query);
+    $query              = "UPDATE tb_pkl SET MITRA_DU_DI = ?, LOKASI = ?, TGL_UBAH = NOW(), PETUGAS_UBAH = ? 
+                            WHERE 1=1 $v_filter "; $query_params = [$v_mitra_du_di_new, $v_lokasi, $session_user_id, ...$v_filter_params];
+    $db_ext             = db_query($db_connect, $query, $query_params);
 
     $jsondata["isSuccessful"]   = true;
     $jsondata["ret"]            = "1";
@@ -28,8 +29,8 @@ catch (mysqli_sql_exception $e)
     $jsondata["isSuccessful"]   = false;
     $jsondata["ret"]            = "-1";
     $jsondata["msg"]            = "Gagal menyimpan data, silakan coba beberapa saat lagi.";
-    $jsondata["sysErrMsg"]      = $e->getMessage();
-    if (mysqli_errno($db_connect) == 1062) 
+    error_log($e->getMessage()); // detail error tidak dikirim ke browser
+    if ($e->getCode() == 1062) 
     {
         $jsondata["msg"] = "Data PKL dengan NIS, Kelas, Semester, Tahun Ajaran dan Mitra DU/DI tersebut sudah ada, silakan cek kembali data yang akan disimpan.";
     }

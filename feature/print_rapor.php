@@ -1,5 +1,6 @@
 <?php
 include_once '../includes/session.php';
+require_role('GURU');
 $datasent   = isset($_GET['datasent']) ? $_GET['datasent'] : '-';
 $tempat     = isset($_GET['tempatDiberikan']) ? $_GET['tempatDiberikan'] : '-';
 $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
@@ -353,31 +354,25 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
 
 <script src="../assets/js/jquery-1.11.3.min.js"></script>
 <script src="../assets/js/secure-encrypt.js"></script>
-<script src="../includes/include_script.js"></script>
+<script>window.CSRF_TOKEN = <?= json_encode($session_csrf_token) ?>;</script>
+<script src="../includes/include_script.js?v=7"></script>
 <script>
     $(document).ready(function(){
-        var dataDecrypt = decryptJSON(decodeURIComponent('<?php echo $datasent; ?>'), '<?=$session_key?>');
+        var dataDecrypt = decryptJSON(decodeURIComponent(<?= json_encode($datasent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>), '<?=$session_key?>');
         
         loadDataPrint(dataDecrypt.nis, dataDecrypt.semester, dataDecrypt.tahunAjaran, dataDecrypt.kelas);
 
-        // const bulanIndo = [
         // "Januari", "Februari", "Maret", "April", "Mei", "Juni",
         // "Juli", "Agustus", "September", "Oktober", "November", "Desember"
         // ];
         
-        // const today = new Date();
-        // const tanggal = today.getDate();
-        // const bulan = bulanIndo[today.getMonth()];
-        // const tahun = today.getFullYear();
-        // const hasilTgl = `${tanggal} ${bulan} ${tahun}`;
 
-        // $("#tgl-cetak").html(hasilTgl);
     });
 
     function loadDataPrint(nis, semester, tahunAjaran, kelas)
     {
-        var tempat      = '<?=$tempat;?>';
-        var tanggalGet  = '<?=$tanggal;?>';
+        var tempat      = <?= json_encode($tempat, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>;
+        var tanggalGet  = <?= json_encode($tanggal, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>;
         const bulanIndo = [
             "Januari", "Februari", "Maret", "April", "Mei", "Juni",
             "Juli", "Agustus", "September", "Oktober", "November", "Desember"
@@ -390,9 +385,10 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
 
         tanggalDisplay = tanggal+' '+bulan+' '+tahun;
 
-        $("#tempat-diberikan").html(tempat);
-        $("#tgl-diberikan").html(tanggalDisplay);
-        $("#tgl-cetak").html(tanggalDisplay);
+        // .text(): nilai berasal dari parameter URL, jangan dirender sebagai HTML.
+        $("#tempat-diberikan").text(tempat);
+        $("#tgl-diberikan").text(tanggalDisplay);
+        $("#tgl-cetak").text(tanggalDisplay);
         if(nis == "" || semester == "" || tahunAjaran == "" || kelas == "")
         {
             alert("Data Gagal Dimuat");
@@ -429,34 +425,18 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
                     fase = "F";
                 }
                 
-                $("#nama-siswa").html(data.siswa[0].NAMA_SISWA);
-                $("#kelas").html(data.siswa[0].KELAS);
-                $("#nis").html(data.siswa[0].NIS);
+                $("#nama-siswa").html(escapeHtml(data.siswa[0].NAMA_SISWA));
+                $("#kelas").html(escapeHtml(data.siswa[0].KELAS));
+                $("#nis").html(escapeHtml(data.siswa[0].NIS));
                 $("#fase").html(fase);
-                $("#semester").html(data.siswa[0].SEMESTER);
-                $("#alamat").html(data.siswa[0].ALAMAT);
-                $("#tahun-pelajaran").html(data.siswa[0].TAHUN_PELAJARAN);
-                $("#nama-wali-kelas").html(data.siswa[0].NAMA_WALI_KELAS);
-                $("#nip-wali-kelas").html("NIP " + data.siswa[0].NIP_WALI_KELAS);
+                $("#semester").html(escapeHtml(data.siswa[0].SEMESTER));
+                $("#alamat").html(escapeHtml(data.siswa[0].ALAMAT));
+                $("#tahun-pelajaran").html(escapeHtml(data.siswa[0].TAHUN_PELAJARAN));
+                $("#nama-wali-kelas").html(escapeHtml(data.siswa[0].NAMA_WALI_KELAS));
+                $("#nip-wali-kelas").html("NIP " + escapeHtml(data.siswa[0].NIP_WALI_KELAS));
 
                 if(semester == "Genap") {
-                    // $(".keputusan").show();
-                    // if(kelas.startsWith("X.")) {
-                    //     $("#kelas-selanjutnya").html("XI (SEBELAS)");
-                    //     $("#kelas-saat-ini").html("X (SEPULUH)");
-                    // } else if(kelas.startsWith("XI.")) {
-                    //     $("#kelas-selanjutnya").html("XII (DUA SEBELAS)");
-                    //     $("#kelas-saat-ini").html("XI (SEBELAS)");
-                    // } else if(kelas.startsWith("XII.")) {
-                    //     $("#kelas-selanjutnya").html("XIII (TIGA SEBELAS)");
-                    //     $("#kelas-saat-ini").html("XII (DUA SEBELAS)");
-                    // }
 
-                    // if(data.siswa[0].STATUS_NAIK_KELAS == 'Y') {
-                    //     $("#kelas-saat-ini").prop("style","text-decoration-line: line-through;");
-                    // } else {
-                    //     $("#kelas-selanjutnya").prop("style","text-decoration-line: line-through;");
-                    // }
                     if (!kelas.startsWith("XIII.")) {
                         $(".keputusan_naik_kelas").show();
                         if(data.siswa[0].STATUS_NAIK_KELAS == 'Y') 
@@ -498,16 +478,16 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
             }
 
             if(jdata.data.siswa.length > 0) {
-                $("#nama-kepsek").html(data.kepsek[0].NAMA);
-                $("#nip-kepsek").html("NIP " + data.kepsek[0].NIP);
+                $("#nama-kepsek").html(escapeHtml(data.kepsek[0].NAMA));
+                $("#nip-kepsek").html("NIP " + escapeHtml(data.kepsek[0].NIP));
             }
 
             for(var i=0; i < jdata.data.exr.length; i++){
                 $('.ekstrakurikuler').show();
                 tbExr += "<tr>";
                 tbExr += "<td>"+parseInt(i+1)+"</td>";
-                tbExr += "<td>"+data.exr[i].NAMA_EKSTRAKURIKULER+"</td>";
-                tbExr += "<td>"+data.exr[i].NILAI_AKHIR+"</td>";
+                tbExr += "<td>"+escapeHtml(data.exr[i].NAMA_EKSTRAKURIKULER)+"</td>";
+                tbExr += "<td>"+escapeHtml(data.exr[i].NILAI_AKHIR)+"</td>";
                 tbExr += "</tr>";
             
             }
@@ -517,17 +497,17 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
                 tbAbsSis += "<tr>";
                 tbAbsSis += "<td width='50%'>Sakit</td>";
                 tbAbsSis += "<td width='1%'>:</td>";
-                tbAbsSis += "<td>"+data.absSis[i].SAKIT+" hari</td>";
+                tbAbsSis += "<td>"+escapeHtml(data.absSis[i].SAKIT)+" hari</td>";
                 tbAbsSis += "</tr>";
                 tbAbsSis += "<tr>";
                 tbAbsSis += "<td>Izin</td>";
                 tbAbsSis += "<td>:</td>";
-                tbAbsSis += "<td>"+data.absSis[i].IZIN+" hari</td>";
+                tbAbsSis += "<td>"+escapeHtml(data.absSis[i].IZIN)+" hari</td>";
                 tbAbsSis += "</tr>";
                 tbAbsSis += "<tr>";
                 tbAbsSis += "<td>Tanpa Keterangan</td></td>";
                 tbAbsSis += "<td>:</td></td>";
-                tbAbsSis += "<td>"+data.absSis[i].TANPA_KETERANGAN+" hari</td>";
+                tbAbsSis += "<td>"+escapeHtml(data.absSis[i].TANPA_KETERANGAN)+" hari</td>";
                 tbAbsSis += "</tr>";
             }
 
@@ -535,7 +515,7 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
             {
                 $(".kokurikuler").show();
                 tbKokurikuler += "<tr>";
-                tbKokurikuler += "<td style='text-align: center;'><br>"+formatNull(data.siswa[0].KOKURIKULER)+"<br><br></td>";
+                tbKokurikuler += "<td style='text-align: center;'><br>"+escapeHtml(formatNull(data.siswa[0].KOKURIKULER))+"<br><br></td>";
                 tbKokurikuler += "</tr>";
             }
 
@@ -545,14 +525,14 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
                 for(var i=0; i < jdata.data.pkl.length; i++){
                     tbPkl += "<tr>";
                     tbPkl += "<td>"+parseInt(i+1)+"</td>";
-                    tbPkl += "<td>"+data.pkl[i].MITRA_DU_DI+"</td>";
-                    tbPkl += "<td>"+data.pkl[i].LOKASI+"</td>";
+                    tbPkl += "<td>"+escapeHtml(data.pkl[i].MITRA_DU_DI)+"</td>";
+                    tbPkl += "<td>"+escapeHtml(data.pkl[i].LOKASI)+"</td>";
                     tbPkl += "</tr>";
                 }
             }
 
             tbCatatan += "<tr>";
-            tbCatatan += "<td style='text-align: center; height: 63px;' >"+data.siswa[0].CATATAN_WALI_KELAS+"</td>";
+            tbCatatan += "<td style='text-align: center; height: 63px;' >"+escapeHtml(data.siswa[0].CATATAN_WALI_KELAS)+"</td>";
             tbCatatan += "</tr>";
 
             $("#tb_pkl").html(tbPkl);
@@ -564,8 +544,6 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
             var nomor = 0;
 
             for(var i=0; i < jdata.data.listKategori.length; i++){
-                // console.log(jdata.data.listKategori[i].ID_KATEGORI_MAPEL);
-                // console.log(jdata.data.listKategori[i].ID_SUB_KATEGORI_MAPEL);
 
                 var resetNomorByKategori = "";
 
@@ -573,11 +551,9 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
 
                     resetNomorByKategori = data.listKategori[i].ID_KATEGORI_MAPEL;
                     listPenilaian += "<tr>";
-                    listPenilaian += "<td class='urutan' colspan='4'><strong>. "+data.listKategori[i].NAMA_KATEGORI_MAPEL+"</strong></td>"; 
+                    listPenilaian += "<td class='urutan' colspan='4'><strong>. "+escapeHtml(data.listKategori[i].NAMA_KATEGORI_MAPEL)+"</strong></td>"; 
                     listPenilaian += "</tr>";
                     
-                    // console.log('data.mapelKategori.length');
-                    // console.log(data.mapelKategori.length);return;
                     for(var x=0; x < data.mapelKategori.length; x++) {
 
                         nomor = parseInt(nomor+1);
@@ -585,19 +561,18 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
                         if(resetNomorByKategori != data.mapelKategori[x].ID_KATEGORI_MAPEL) {
                             nomor = parseInt(0+1);
                             resetNomorByKategori = data.mapelKategori[x].ID_KATEGORI_MAPEL;
-                            console.log('resetNomorByKategori '+resetNomorByKategori);
                         }
 
                         if(data.mapelKategori[x].ID_KATEGORI_MAPEL == data.listKategori[i].ID_KATEGORI_MAPEL) {
                             
                             listPenilaian += "<tr>";
                             listPenilaian += "<td rowspan='2'>"+nomor+"</td>";
-                            listPenilaian += "<td rowspan='2'>"+data.mapelKategori[x].NAMA_MAPEL+"</td>";
-                            listPenilaian += "<td rowspan='2'>"+data.mapelKategori[x].NILAI_AKHIR+"</td>";
-                            listPenilaian += "<td>"+data.mapelKategori[x].CP_PLUS+"</td>";
+                            listPenilaian += "<td rowspan='2'>"+escapeHtml(data.mapelKategori[x].NAMA_MAPEL)+"</td>";
+                            listPenilaian += "<td rowspan='2'>"+escapeHtml(data.mapelKategori[x].NILAI_AKHIR)+"</td>";
+                            listPenilaian += "<td>"+escapeHtml(data.mapelKategori[x].CP_PLUS)+"</td>";
                             listPenilaian += "</tr>";
                             listPenilaian += "<tr>";
-                            listPenilaian += "<td>"+data.mapelKategori[x].CP_MIN+"</td>";
+                            listPenilaian += "<td>"+escapeHtml(data.mapelKategori[x].CP_MIN)+"</td>";
                             listPenilaian += "</tr>";
                         }
                     }
@@ -609,14 +584,13 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
                     nomor = parseInt(nomor+1);
                     listPenilaian += "<tr>";
                     listPenilaian += "<td>"+nomor+"</td>";
-                    listPenilaian += "<td colspan='3'>"+data.listKategori[i].NAMA_SUB_KATEGORI_MAPEL+"</td>"; 
+                    listPenilaian += "<td colspan='3'>"+escapeHtml(data.listKategori[i].NAMA_SUB_KATEGORI_MAPEL)+"</td>"; 
                     listPenilaian += "</tr>";
                     
                     var counter     = -1;
                     var cekNomor    = nomor;
                     for(var x=0; x < data.mapelSubKategori.length; x++) {
                         counter = counter + 1;
-                        // nomor = parseInt(nomor+1);
 
                         if(resetNomorBySubKategori != data.mapelSubKategori[x].ID_SUB_KATEGORI_MAPEL) {
                             counter = 0;
@@ -627,12 +601,12 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
                             
                             listPenilaian += "<tr>";
                             listPenilaian += "<td rowspan='2'></td>";
-                            listPenilaian += "<td rowspan='2'>"+huruf+". "+data.mapelSubKategori[x].NAMA_MAPEL+"</td>";
-                            listPenilaian += "<td rowspan='2'>"+data.mapelSubKategori[x].NILAI_AKHIR+"</td>";
-                            listPenilaian += "<td>"+data.mapelSubKategori[x].CP_PLUS+"</td>";
+                            listPenilaian += "<td rowspan='2'>"+huruf+". "+escapeHtml(data.mapelSubKategori[x].NAMA_MAPEL)+"</td>";
+                            listPenilaian += "<td rowspan='2'>"+escapeHtml(data.mapelSubKategori[x].NILAI_AKHIR)+"</td>";
+                            listPenilaian += "<td>"+escapeHtml(data.mapelSubKategori[x].CP_PLUS)+"</td>";
                             listPenilaian += "</tr>";
                             listPenilaian += "<tr>";
-                            listPenilaian += "<td>"+data.mapelSubKategori[x].CP_MIN+"</td>";
+                            listPenilaian += "<td>"+escapeHtml(data.mapelSubKategori[x].CP_MIN)+"</td>";
                             listPenilaian += "</tr>";
                         }
                     }

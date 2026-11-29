@@ -50,6 +50,7 @@ RewriteRule ^detil_pkl(?:\.smak)?$ view_pkl.php [L]
 RewriteRule ^ubah_pkl(?:\.smak)?$ edit_pkl.php [L]
 RewriteRule ^satuan_pkl(?:\.smak)?$ add_pkl.php [L]
 RewriteRule ^upload_pkl(?:\.smak)?$ upload_pkl.php [L]
+RewriteRule ^download_template_kokurikuler_catatan(?:\.smak)?$ download_template_kokurikuler_catatan.php [L]
 
 
 

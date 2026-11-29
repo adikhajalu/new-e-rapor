@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -210,38 +211,6 @@
       });
     }
     
-    function cekExistSiswa() 
-    {
-        var idMapelSplit   = $("#select-ekstrakurikuler").val();
-        var idMapel        = idMapelSplit ? idMapelSplit.split('#')[0] : "";
-        var namaMapel      = idMapelSplit ? idMapelSplit.split('#')[1] : "";
-        var tahunAjaran = $("#select-tahun-ajaran").val();
-        var semester       = $("#select-semester").val();
-        var kelas          = $("#kelas").val();
-
-        $.ajax({
-            url: '../proses/proses_validasi_download_template_score.php',
-            type: 'POST',
-            data: {
-                idMapel        : idMapel,
-                namaMapel      : namaMapel,
-                tahunAjaran : tahunAjaran,
-                semester       : semester,
-                kelas          : kelas
-            },
-            success: function(response){
-                var data = JSON.parse(response);
-                if(data.isSuccessful == true)
-                {
-                  loadSiswa(kelas,semester,tahunAjaran);
-                }
-                else
-                {
-                    alert(data.msg);
-                }
-            }
-        });
-    }
 
     function loadSiswa(kelas,semester,tahunAjaran) 
     {
@@ -258,7 +227,7 @@
                 if(data.isSuccessful){
                     var options = '<option value="">-- Pilih Siswa --</option>';
                     data.data.forEach(function(row){
-                        options += `<option value="${row.NIS}#${row.NAMA_SISWA}">${row.NIS} - ${row.NAMA_SISWA}</option>`;
+                        options += `<option value="${escapeHtml(row.NIS)}#${escapeHtml(row.NAMA_SISWA)}">${escapeHtml(row.NIS)} - ${escapeHtml(row.NAMA_SISWA)}</option>`;
                     });
                     $("#select-siswa").html(options).trigger('change');
                     $("#select-siswa").prop("style","background-color:white !important;");

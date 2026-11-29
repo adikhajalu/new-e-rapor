@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -120,11 +121,9 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
-    
 
 
-    <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
+<div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
 
     
@@ -167,13 +166,8 @@
       generateTahunAjaran();
       loadDataCategory(1,10);
 
-      // if(window.statusAdmin != "Y"){
-      //   $("#add-data-area").hide();
-      // }
 
       $("#btn-insert-category, #btn-insert-sub-category").click(function(){
-        // $("#area-insert-category").show();
-        // $("#area-sub-insert-category").hide();
         // Tutup dropdown-menu
         $(this).closest('.dropdown').find('.dropdown-menu').removeClass('show').hide();
       });
@@ -325,25 +319,21 @@
             var v_selected  = "";
             for(var i=0; i < jdata.data.length; i++){
               tb_subject += "<tr>";
-              tb_subject += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_subject += "<td>" + jdata.data[i].TAHUN_PELAJARAN + "</td>";
-              tb_subject += "<td>" + jdata.data[i].NAMA_KATEGORI_MAPEL + "</td>";
-              tb_subject += "<td style='text-align: left;'>" + jdata.data[i].NAMA_SUB_KATEGORI_MAPEL + "</td>";
-              // if(window.statusAdmin == "Y"){
+              tb_subject += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_subject += "<td>" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "</td>";
+              tb_subject += "<td>" + escapeHtml(jdata.data[i].NAMA_KATEGORI_MAPEL) + "</td>";
+              tb_subject += "<td style='text-align: left;'>" + escapeHtml(jdata.data[i].NAMA_SUB_KATEGORI_MAPEL) + "</td>";
                 tb_subject += `<td style='text-align: left;'>
-                                <a id='btn-delete-subject' href='#' onclick='deleteDataSubjectCategory("` + jdata.data[i].ID_KATEGORI_MAPEL + `","` + jdata.data[i].ID_SUB_KATEGORI_MAPEL + `")'>
-                                    <img id='icon-act-delete` + i + `' style='display: inline-block' src='../assets/images/delete-red.png' width='30px' title='hapus'>
+                                <a id='btn-delete-subject' href='#' onclick='deleteDataSubjectCategory("` + escapeJsAttr(jdata.data[i].ID_KATEGORI_MAPEL) + `","` + escapeJsAttr(jdata.data[i].ID_SUB_KATEGORI_MAPEL) + `")'>
+                                    <span id='icon-act-delete` + i + `' class='er-act er-act-delete' title='hapus' aria-label='hapus'><i class='ti ti-trash'></i></span>
                                 </a>
                             </td>`;
-              // } else {
-              //   tb_subject += `<td style='text-align: center;'>-</td>`;
-              // }
               tb_subject += "</tr>";
             }
 
             $("#tb-subject").html(tb_subject);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
             $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
 
             for(var i=1; i <= jdata.jml_page; i++){
@@ -418,7 +408,7 @@
             if(jdata.isSuccessful == true){
               var op_kategori = "<option value=''>--Pilih Kategori--</option>";
               for(var i=0; i < jdata.data.length; i++){
-                op_kategori += "<option value='" + jdata.data[i].ID_KATEGORI_MAPEL + "'>" + jdata.data[i].NAMA_KATEGORI_MAPEL + "</option>";
+                op_kategori += "<option value='" + escapeHtml(jdata.data[i].ID_KATEGORI_MAPEL) + "'>" + escapeHtml(jdata.data[i].NAMA_KATEGORI_MAPEL) + "</option>";
               }
   
               $("#select-category").html(op_kategori);

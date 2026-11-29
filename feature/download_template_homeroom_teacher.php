@@ -1,11 +1,14 @@
 <?php
+include_once '../includes/session.php';
+require_role('KURIKULUM');
 require '../vendor/autoload.php';
 include '../koneksi/koneksi.php';
 
-$v_tahun_pelajaran  = $_GET['tahunAjaran'];
-$v_jml              = isset($_GET['jmlRow']) ? intval($_GET['jmlRow']) : 10;
+$v_tahun_pelajaran  = ($_GET['tahunAjaran'] ?? '');
+$v_jml              = isset($_GET['jmlRow']) ? intval(($_GET['jmlRow'] ?? '')) : 10;
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Cell\DataType;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 // Buat spreadsheet baru
@@ -61,7 +64,7 @@ $sheet->getStyle('A:C')->getProtection()->setLocked(false);
 // Isi baris kosong sesuai jumlah yang diminta
 $rownum = 3;
 for ($i = 3; $i < $v_jml + 3; $i++) {
-    $sheet->setCellValue('A'.$i, $v_tahun_pelajaran);
+    $sheet->setCellValueExplicit('A'.$i, (string) $v_tahun_pelajaran, DataType::TYPE_STRING);
     $sheet->setCellValue('B'.$i, '');
     $sheet->setCellValue('C'.$i, '');
 

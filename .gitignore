@@ -1,0 +1,13 @@
+# Kredensial database lokal (salin dari koneksi/config.example.php)
+koneksi/config.php
+
+# File upload / data pribadi - jangan di-commit
+tmp/*
+!tmp/.gitkeep
+profileimage/*
+!profileimage/.gitkeep
+
+# Lain-lain
+*.log
+.DS_Store
+Thumbs.db

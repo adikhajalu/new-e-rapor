@@ -1,6 +1,7 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
 // Function untuk kategorikan error message
 function getErrorCategory($errorCode, $errorMsg) {
@@ -14,20 +15,21 @@ function getErrorCategory($errorCode, $errorMsg) {
         case 1305:
             return "Database error: Procedure tidak ditemukan.";
         default:
-            return "Error: " . $errorMsg;
+            error_log($errorMsg); // detail hanya di log server
+            return "Gagal memproses data, silakan coba beberapa saat lagi.";
     }
 }
 
-$v_id_kategori_mapel        = $_POST['idKategoriMapel'];
-$v_id_sub_kategori_mapel    = $_POST['idSubKategoriMapel'];
+$v_id_kategori_mapel        = ($_POST['idKategoriMapel'] ?? '');
+$v_id_sub_kategori_mapel    = ($_POST['idSubKategoriMapel'] ?? '');
 
 if($v_id_sub_kategori_mapel != "" && $v_id_sub_kategori_mapel != "-"){
-    $query      = "DELETE FROM tb_sub_kategori_mapel WHERE ID_SUB_KATEGORI_MAPEL = '$v_id_sub_kategori_mapel' ";
+    $query      = "DELETE FROM tb_sub_kategori_mapel WHERE ID_SUB_KATEGORI_MAPEL = ? "; $query_params = [$v_id_sub_kategori_mapel];
     $jsondata   = [];
 
     try {
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-        $db_ext = mysqli_query($db_connect, $query);
+        $db_ext = db_query($db_connect, $query, $query_params);
 
         $jsondata["isSuccessful"] = true;
         $jsondata["ret"] = "1";
@@ -44,12 +46,12 @@ if($v_id_sub_kategori_mapel != "" && $v_id_sub_kategori_mapel != "-"){
 }
 else
 {
-    $query      = "DELETE FROM tb_kategori_mapel WHERE ID_KATEGORI_MAPEL = '$v_id_kategori_mapel' ";
+    $query      = "DELETE FROM tb_kategori_mapel WHERE ID_KATEGORI_MAPEL = ? "; $query_params = [$v_id_kategori_mapel];
     $jsondata   = [];
 
     try {
         mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-        $db_ext = mysqli_query($db_connect, $query);
+        $db_ext = db_query($db_connect, $query, $query_params);
 
         $jsondata["isSuccessful"] = true;
         $jsondata["ret"] = "1";

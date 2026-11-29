@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -130,7 +131,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
 
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
@@ -174,14 +174,11 @@
     $(document).ready(function(){
       loadDataUser('','',1,10);
 
-      // if(window.statusAdmin == 'T'){
-      //   $("#btn-insert-user").hide();
-      // }
 
       $("#btn-search-user").click(function(){
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
-        var page        = $("#select-page").val();
+        var page        = 1; // pencarian baru selalu mulai dari halaman 1
         var jmlPerPage  = $("#select-jml-per-page").val();
         
         if(searchType == "" && searchVal != "")
@@ -191,7 +188,7 @@
         }
         
         if(searchType == "" || searchVal == ""){
-          loadDataUser('','',1,10);
+          loadDataUser('','',1,jmlPerPage);
         } else {
           loadDataUser(searchType,searchVal,page,jmlPerPage);
         }
@@ -246,8 +243,7 @@
       });
 
       $("#select-jml-per-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
+        // Filter pencarian tetap berlaku saat berpindah halaman.
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
         var page        = $("#select-page").val("1");
@@ -257,9 +253,8 @@
         
       });
 
-      $("#select-jml-per-page, #select-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
+      $("#select-page").on('change', function(){
+        // Filter pencarian tetap berlaku saat berpindah halaman.
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
         var page        = $("#select-page").val();
@@ -306,63 +301,64 @@
               statusKaryawan= "-";
 
               if(jdata.data[i].STATUS_AKTIF == "Y"){
-                statusAktif = "<center><img src='../assets/images/check.png' width='30px' title='Aktif'></center>";
+                statusAktif = "<center><span class='er-status er-status-yes' title='Aktif' aria-label='Aktif'><i class='ti ti-check'></i></span></center>";
               } else {
-                statusAktif = "<center><img src='../assets/images/cross.png' width='30px' title='Non Aktif'></center>";
+                statusAktif = "<center><span class='er-status er-status-bad' title='Non Aktif' aria-label='Non Aktif'><i class='ti ti-x'></i></span></center>";
               }
               if(jdata.data[i].STATUS_KEPALA_SEKOLAH == "Y"){
-                statusKepsek = "<center><img src='../assets/images/check.png' width='30px' title='Kepala Sekolah'></center>";
+                statusKepsek = "<center><span class='er-status er-status-yes' title='Kepala Sekolah' aria-label='Kepala Sekolah'><i class='ti ti-check'></i></span></center>";
               } else {
-                statusKepsek = "<center><img src='../assets/images/cross.png' width='30px' title='Non Kepala Sekolah'></center>";
+                statusKepsek = "<center><span class='er-status er-status-no' title='Non Kepala Sekolah' aria-label='Non Kepala Sekolah'><i class='ti ti-x'></i></span></center>";
               }
               if(jdata.data[i].STATUS_ADMIN == "Y"){
-                statusAdmin = "<center><img src='../assets/images/check.png' width='30px' title='Admin'></center>";
+                statusAdmin = "<center><span class='er-status er-status-yes' title='Admin' aria-label='Admin'><i class='ti ti-check'></i></span></center>";
               } else {
-                statusAdmin = "<center><img src='../assets/images/cross.png' width='30px' title='Non Admin'></center>";
+                statusAdmin = "<center><span class='er-status er-status-no' title='Non Admin' aria-label='Non Admin'><i class='ti ti-x'></i></span></center>";
               }
+              // Label berwarna lembut: Guru biru, Kurikulum hijau, Kesiswaan kuning.
               if(jdata.data[i].STATUS_GURU == "Y")
               {
-                statusKaryawan = "Guru";
+                statusKaryawan = "<span class='er-badge er-badge-blue'>Guru</span>";
               }
               else if(jdata.data[i].STATUS_KESISWAAN == "Y")
               {
-                statusKaryawan = "Kesiswaan";
+                statusKaryawan = "<span class='er-badge er-badge-yellow'>Kesiswaan</span>";
               }
               else if(jdata.data[i].STATUS_KURIKULUM == "Y")
               {
-                statusKaryawan = "Kurikulum";
+                statusKaryawan = "<span class='er-badge er-badge-green'>Kurikulum</span>";
+              }
+              else
+              {
+                statusKaryawan = "<span class='er-badge er-badge-gray'>-</span>";
               }
               tb_user += "<tr>";
-              tb_user += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_user += "<td style='text-align: center;'>" + jdata.data[i].NIP + "</td>";
-              tb_user += "<td>" + jdata.data[i].NAMA + "</td>";
-              tb_user += "<td style='text-align: left;'>" + jdata.data[i].POSISI_JABATAN + "</td>";
+              tb_user += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_user += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].NIP) + "</td>";
+              tb_user += "<td>" + escapeHtml(jdata.data[i].NAMA) + "</td>";
+              tb_user += "<td style='text-align: left;'>" + escapeHtml(jdata.data[i].POSISI_JABATAN) + "</td>";
               tb_user += "<td>" + statusAktif + "</td>";
               tb_user += "<td style='text-align: center;'>" + statusKaryawan + "</td>";
               tb_user += "<td>" + statusKepsek + "</td>";
               tb_user += "<td>" + statusAdmin + "</td>";
               
-              // if(window.statusAdmin == 'Y'){
                 tb_user += `<td style='text-align: center;'>
                                 <a href='ubah_pengguna?datasent=` + encodeURIComponent(encryptJSON({
                                     nip: jdata.data[i].NIP
                                 }, '<?=$session_key?>')) + `'>
-                                    <img style='display: inline-block' src='../assets/images/edit-orange.png' width='30px' title='ubah'>
+                                    <span class='er-act er-act-edit' title='ubah' aria-label='ubah'><i class='ti ti-pencil'></i></span>
                                 </a>
-                                <a id='btn-delete-user' href='#' onclick='deleteDataUser("` + jdata.data[i].NIP + `")'>
-                                    <img style='display: inline-block' src='../assets/images/delete-red.png' width='30px' title='hapus'>
+                                <a id='btn-delete-user' href='#' onclick='deleteDataUser("` + escapeJsAttr(jdata.data[i].NIP) + `")'>
+                                    <span class='er-act er-act-delete' title='hapus' aria-label='hapus'><i class='ti ti-trash'></i></span>
                                 </a>
                             </td>`;
-              // } else {
-              //   tb_user += `<td style='text-align: center;'> - </td>`;
-              // }
 
               tb_user += "</tr>";
             }
 
             $("#tb-user").html(tb_user);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
             $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
 
             for(var i=1; i <= jdata.jml_page; i++){
@@ -443,8 +439,7 @@
     }
 
 
-    
-    function insertDataUser(nip,nama,posisiJabatan,statusKepSek,statusAdmin,statusKaryawan){
+function insertDataUser(nip,nama,posisiJabatan,statusKepSek,statusAdmin,statusKaryawan){
       
       var konfirmasi = confirm("Apakah Anda yakin ingin merambahkan data berikut?");
       if(!konfirmasi) {

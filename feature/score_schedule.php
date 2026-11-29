@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -106,7 +107,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
     
 
 
@@ -228,23 +228,23 @@
             var v_selected  = "";
             for(var i=0; i < jdata.data.length; i++){
               tb_subject += "<tr>";
-              tb_subject += "<td style='text-align: left;'>" + jdata.data[i].NOMOR + "</td>";
-              tb_subject += "<td style='text-align: center;'>" + jdata.data[i].TAHUN_PELAJARAN + "</td>";
-              tb_subject += "<td style='text-align: center;'>" + jdata.data[i].SEMESTER + "</td>";
-              tb_subject += "<td style='text-align: center;'>" + jdata.data[i].TGL_AWAL_VW + "</td>";
-              tb_subject += "<td style='text-align: center;'>" + jdata.data[i].TGL_AKHIR_VW + "</td>";
-              tb_subject += "<td style='text-align: center;'>" + jdata.data[i].STATUS_JADWAL + "</td>";
+              tb_subject += "<td style='text-align: left;'>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_subject += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "</td>";
+              tb_subject += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].SEMESTER) + "</td>";
+              tb_subject += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TGL_AWAL_VW) + "</td>";
+              tb_subject += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TGL_AKHIR_VW) + "</td>";
+              tb_subject += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].STATUS_JADWAL) + "</td>";
               tb_subject += `<td style='text-align: center;'>
-                              <a id='btn-delete-subject' href='#' onclick='deleteDataScoreSchedule("` + jdata.data[i].TAHUN_PELAJARAN + `","` + jdata.data[i].SEMESTER + `","` + jdata.data[i].NO_URUT + `")'>
-                                  <img id='icon-act-delete` + i + `' style='display: inline-block' src='../assets/images/delete-red.png' width='30px' title='hapus'>
+                              <a id='btn-delete-subject' href='#' onclick='deleteDataScoreSchedule("` + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + `","` + escapeJsAttr(jdata.data[i].SEMESTER) + `","` + escapeJsAttr(jdata.data[i].NO_URUT) + `")'>
+                                  <span id='icon-act-delete` + i + `' class='er-act er-act-delete' title='hapus' aria-label='hapus'><i class='ti ti-trash'></i></span>
                               </a>
                           </td>`;
               tb_subject += "</tr>";
             }
 
             $("#tb-subject").html(tb_subject);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
             $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
 
             for(var i=1; i <= jdata.jml_page; i++){

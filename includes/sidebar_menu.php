@@ -27,6 +27,8 @@
     <link rel="stylesheet" href="../assets/fonts/material.css" />
     <!-- [Template CSS Files] -->
     <link rel="stylesheet" href="../assets/css/style.css" id="main-style-link" />
+    <!-- [Tema E-Rapor] lapisan tampilan modern (setelah style.css) -->
+    <link rel="stylesheet" href="../assets/css/erapor-theme.css?v=6" />
 
     <style>
       #preview-data .table-responsive {
@@ -156,6 +158,10 @@
 
 <script src="../assets/js/jquery-1.11.3.min.js"></script>
 <script>
+  // Token CSRF; dikirim otomatis pada setiap request AJAX (lihat include_script.js).
+  window.CSRF_TOKEN = <?= json_encode($session_csrf_token) ?>;
+</script>
+<script>
   $(document).ready(function(){
     window.statusAdmin      = '<?=$session_st_admin?>';
     window.statusGuru       = '<?=$session_st_guru?>';
@@ -250,5 +256,5 @@
   });
    
 </script>
-<script src="../includes/include_script.js"></script>
+<script src="../includes/include_script.js?v=7"></script>
 

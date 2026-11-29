@@ -1,12 +1,13 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
     
-$v_nip                  = $_POST['nip'];
-$v_kelas                = $_POST['kelas'];
-$v_tahunAjaran          = $_POST['tahunAjaran'];
-$query                  = "DELETE FROM tb_wali_kelas WHERE NIP = '$v_nip' AND KELAS = '$v_kelas' AND TAHUN_PELAJARAN = '$v_tahunAjaran'";
-$db_ext                 = mysqli_query($db_connect,$query);
+$v_nip                  = ($_POST['nip'] ?? '');
+$v_kelas                = ($_POST['kelas'] ?? '');
+$v_tahunAjaran          = ($_POST['tahunAjaran'] ?? '');
+$query                  = "DELETE FROM tb_wali_kelas WHERE NIP = ? AND KELAS = ? AND TAHUN_PELAJARAN = ?"; $query_params = [$v_nip, $v_kelas, $v_tahunAjaran];
+$db_ext                 = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {

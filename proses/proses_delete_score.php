@@ -1,14 +1,17 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('GURU');
 
-$v_id_mapel         = $_POST['idMapel'];
-$v_nis              = $_POST['nis'];
-$v_kelas            = $_POST['kelas'];
-$v_tahunAjaran   = $_POST['tahunAjaran'];
-$v_semester         = $_POST['semester'];
-$query              = "DELETE FROM tb_penilaian WHERE ID_MAPEL = '$v_id_mapel' AND NIS = '$v_nis' AND KELAS = '$v_kelas' AND TAHUN_PELAJARAN = '$v_tahunAjaran' AND SEMESTER = '$v_semester' ";
-$db_ext             = mysqli_query($db_connect,$query);
+$v_id_mapel         = ($_POST['idMapel'] ?? '');
+$v_nis              = ($_POST['nis'] ?? '');
+$v_kelas            = ($_POST['kelas'] ?? '');
+$v_tahunAjaran   = ($_POST['tahunAjaran'] ?? '');
+$v_semester         = ($_POST['semester'] ?? '');
+require_nilai_mapel_access($db_connect, $v_id_mapel, $v_kelas, $v_tahunAjaran, $v_semester);
+require_jadwal_penilaian($db_connect, $v_tahunAjaran, $v_semester);
+$query              = "DELETE FROM tb_penilaian WHERE ID_MAPEL = ? AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? "; $query_params = [$v_id_mapel, $v_nis, $v_kelas, $v_tahunAjaran, $v_semester];
+$db_ext             = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {

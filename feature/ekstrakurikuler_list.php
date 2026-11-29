@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -125,7 +126,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
     
 
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
@@ -171,15 +171,11 @@
       generateTahunAjaran();
       loadDataExtrakurikuler('','',1,10);
 
-      // if(window.statusAdmin != "Y"){
-      //   $("#add-button-area").hide();
-      // }
 
       $("#btn-insert-extrakurikuler").click(function(){
         var idExtrakurikuler    = $("#id-extrakurikuler").val();
         var namaExtrakurikuler  = $("#nama-extrakurikuler").val();
         var tahunAjaran      = $("#select-tahun-ajaran").val();
-        // var semester            = $("#select-semester").val();
 
         if(namaExtrakurikuler == ""){
           alert("Nama ekstrakurikuler tidak boleh kosong.");
@@ -193,11 +189,6 @@
           return false;
         }
 
-        // if(semester == ""){
-        //   alert("Semester tidak boleh kosong.");
-        //   $("#select-semester").focus();
-        //   return false;
-        // }
 
         $.ajax({
           url: "../proses/proses_insert_edit_extrakurikuler.php",
@@ -206,7 +197,6 @@
                 idExtrakurikuler    : idExtrakurikuler,
                 namaExtrakurikuler  : namaExtrakurikuler,
                 tahunAjaran      : tahunAjaran
-                // semester            : semester
               },
           success: function(response){
             var jdata = JSON.parse(response);
@@ -215,7 +205,6 @@
               $("#id-extrakurikuler").val('');
               $("#nama-extrakurikuler").val('');
               $("#select-tahun-ajaran").val('');
-              // $("#select-semester").val('');
               $('#insert-area').hide();
               loadDataExtrakurikuler('','',1,10);
             } else {
@@ -230,7 +219,6 @@
         $("#id-extrakurikuler").val('');
         $("#nama-extrakurikuler").val('');
         $("#select-tahun-ajaran").val('');
-        // $("#select-semester").val('');
         
         if($('#insert-area').is(':visible')){
           $('#insert-area').hide();
@@ -242,19 +230,18 @@
       $("#btn-search-extrakurikuler").click(function(){
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
-        var page        = $("#select-page").val();
+        var page        = 1; // pencarian baru selalu mulai dari halaman 1
         var jmlPerPage  = $("#select-jml-per-page").val();
         
         if(searchType == "" || searchVal == ""){
-          loadDataExtrakurikuler('','',1,10);
+          loadDataExtrakurikuler('','',1,jmlPerPage);
         } else {
           loadDataExtrakurikuler(searchType,searchVal,page,jmlPerPage);
         }
       });
 
       $("#select-jml-per-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
+        // Filter pencarian tetap berlaku saat berpindah halaman.
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
         var page        = $("#select-page").val("1");
@@ -264,9 +251,8 @@
         
       });
 
-      $("#select-jml-per-page, #select-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
+      $("#select-page").on('change', function(){
+        // Filter pencarian tetap berlaku saat berpindah halaman.
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
         var page        = $("#select-page").val();
@@ -306,11 +292,9 @@
             var v_selected  = "";
             for(var i=0; i < jdata.data.length; i++){
               tb_siswa += "<tr>";
-              tb_siswa += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_siswa += "<td>" + jdata.data[i].TAHUN_PELAJARAN + "</td>";
-              tb_siswa += "<td>" + jdata.data[i].NAMA_EKSTRAKURIKULER + "</td>";
-              // tb_siswa += "<td>" + jdata.data[i].SEMESTER + "</td>";
-              // if(window.statusAdmin == "Y"){
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NAMA_EKSTRAKURIKULER) + "</td>";
                 tb_siswa += `<td>
                                 <a href='#' onclick="editExtrakurikuler('` + encodeURIComponent(encryptJSON(JSON.stringify({
                                                                                         idExtrakurikuler: jdata.data[i].ID_EKSTRAKURIKULER,
@@ -318,21 +302,18 @@
                                                                                         semester: jdata.data[i].SEMESTER,
                                                                                         tahunAjaran: jdata.data[i].TAHUN_PELAJARAN
                                                                                     }), '<?=$session_key?>')) + `')">
-                                    <img style='display: inline-block' src='../assets/images/edit-orange.png' width='30px' title='ubah'>
+                                    <span class='er-act er-act-edit' title='ubah' aria-label='ubah'><i class='ti ti-pencil'></i></span>
                                 </a>
-                                <a id='btn-delete-siswa' href='#' onclick='deleteDataSiswa("` + jdata.data[i].ID_EKSTRAKURIKULER + `","` + jdata.data[i].TAHUN_PELAJARAN + `")'>
-                                    <img style='display: inline-block' src='../assets/images/delete-red.png' width='30px' title='hapus'>
+                                <a id='btn-delete-siswa' href='#' onclick='deleteDataSiswa("` + escapeJsAttr(jdata.data[i].ID_EKSTRAKURIKULER) + `","` + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + `")'>
+                                    <span class='er-act er-act-delete' title='hapus' aria-label='hapus'><i class='ti ti-trash'></i></span>
                                 </a>
                             </td>`;
-              // } else {
-              //   tb_siswa += `<td style='text-align: center;'>-</td>`;
-              // }
               tb_siswa += "</tr>";
             }
 
             $("#tb-siswa").html(tb_siswa);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
             $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
 
             for(var i=1; i <= jdata.jml_page; i++){
@@ -356,7 +337,6 @@
     }
 
     function deleteDataSiswa(idEkstrakurikuler,tahunAjaran){
-      console.log('nis');
       if(idEkstrakurikuler == "" || tahunAjaran == ""){
         alert("Data ekstrakurikuler gagal dihapus.");
         return false;
@@ -373,7 +353,6 @@
             data: {
               idEkstrakurikuler : idEkstrakurikuler,
               tahunAjaran    : tahunAjaran
-              // semester          : semester
             },
         success: function(response){
           var jdata = JSON.parse(response);
@@ -408,7 +387,6 @@
       $("#id-extrakurikuler").val(data.idExtrakurikuler);
       $("#nama-extrakurikuler").val(data.namaExtrakurikuler);
       $("#select-tahun-ajaran").val(data.tahunAjaran);
-      // $("#select-semester").val(data.semester);
       
       $('html, body').animate({
           scrollTop: $("#insert-area").offset().top

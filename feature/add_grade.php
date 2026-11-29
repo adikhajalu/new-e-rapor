@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KESISWAAN');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -327,7 +328,7 @@
                 if(data.isSuccessful){
                     var options = '<option value="">-- Pilih Ekstrakurikuler --</option>';
                     data.data.forEach(function(row){
-                        options += `<option value="${row.ID_EKSTRAKURIKULER}#${row.NAMA_EKSTRAKURIKULER}">${row.NAMA_EKSTRAKURIKULER}</option>`;
+                        options += `<option value="${escapeHtml(row.ID_EKSTRAKURIKULER)}#${escapeHtml(row.NAMA_EKSTRAKURIKULER)}">${escapeHtml(row.NAMA_EKSTRAKURIKULER)}</option>`;
                     });
                     $("#select-ekstrakurikuler").html(options);
                 } else {
@@ -387,7 +388,7 @@
                 if(data.isSuccessful){
                     var options = '<option value="">-- Pilih Siswa --</option>';
                     data.data.forEach(function(row){
-                        options += `<option value="${row.NIS}#${row.NAMA_SISWA}">${row.NIS} - ${row.NAMA_SISWA}</option>`;
+                        options += `<option value="${escapeHtml(row.NIS)}#${escapeHtml(row.NAMA_SISWA)}">${escapeHtml(row.NIS)} - ${escapeHtml(row.NAMA_SISWA)}</option>`;
                     });
                     $("#select-siswa").html(options).trigger('change');
                     $("#select-siswa").prop("disabled", false);
@@ -402,33 +403,6 @@
         });
     }
 
-    function loadKelas(semester,tahunAjaran) 
-    {
-        var tahunAjaran = $("#select-tahun-ajaran").val();
-        var semester = $("#select-semester").val();
-        $.ajax({
-            url: '../proses/proses_get_ekstrakurikuler.php',
-            type: 'POST',
-            data: {
-                tahunAjaran  : tahunAjaran,
-                semester        : semester
-            },
-            success: function(response){
-                var data = JSON.parse(response);
-                if(data.isSuccessful){
-                    var options = '<option value="">-- Pilih Ekstrakurikuler --</option>';
-                    data.data.forEach(function(row){
-                        options += `<option value="${row.ID_EKSTRAKURIKULER}#${row.NAMA_EKSTRAKURIKULER}">${row.NAMA_EKSTRAKURIKULER}</option>`;
-                    });
-                    $("#select-ekstrakurikuler").html(options);
-                } else {
-                    alert(data.msg);
-                    $("#select-ekstrakurikuler").html('<option value="">-- Pilih Ekstrakurikuler --</option>');
-                    $("#select-ekstrakurikuler").prop("disabled", true);
-                }
-            }
-        });
-    }
 
   </script>
 </html>

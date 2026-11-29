@@ -1,10 +1,11 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
 $query_count    = "SELECT COUNT(1) CNT_ROW FROM tb_wali_kelas_temp A 
-                    WHERE 1=1 AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id') AND STATUS_VALID = 'T' ";
-$db_ext         = mysqli_query($db_connect,$query_count);
+                    WHERE 1=1 AND PETUGAS_REKAM = ? AND STATUS_VALID = 'T' "; $query_count_params = [$session_user_id];
+$db_ext         = db_query($db_connect, $query_count, $query_count_params);
 $data_count     = mysqli_fetch_array($db_ext);
 $v_total_invalid= $data_count['CNT_ROW'];
 
@@ -19,23 +20,22 @@ else
 {
 
     
-    $query_count    = "SELECT COUNT(1) CNT_ROW FROM `tb_wali_kelas_temp` A WHERE 1=1 AND PETUGAS_REKAM = '$session_user_id'
-                        AND EXISTS(SELECT NULL FROM `tb_wali_kelas` B WHERE B.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN AND B.NIP = A.NIP AND UPPER(B.KELAS) = UPPER(A.KELAS))";
-    $db_ext         = mysqli_query($db_connect,$query_count);
+    $query_count    = "SELECT COUNT(1) CNT_ROW FROM `tb_wali_kelas_temp` A WHERE 1=1 AND PETUGAS_REKAM = ?
+                        AND EXISTS(SELECT NULL FROM `tb_wali_kelas` B WHERE B.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN AND B.NIP = A.NIP AND B.KELAS = A.KELAS)"; $query_count_params = [$session_user_id];
+    $db_ext         = db_query($db_connect, $query_count, $query_count_params);
     $data_count     = mysqli_fetch_array($db_ext);
     $v_total_invalid= $data_count['CNT_ROW'];
 
     if($v_total_invalid > 0){
         $query  = "SELECT * FROM `tb_wali_kelas` A WHERE 1=1
-                            AND EXISTS(SELECT NULL FROM `tb_wali_kelas_temp` B WHERE B.NIP = A.NIP AND UPPER(B.KELAS) = UPPER(A.KELAS) AND B.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN AND UPPER(B.PETUGAS_REKAM) = UPPER('$session_user_id'))";
-        $db_ext = mysqli_query($db_connect,$query);
+                            AND EXISTS(SELECT NULL FROM `tb_wali_kelas_temp` B WHERE B.PETUGAS_REKAM = ? AND B.NIP = A.NIP AND B.KELAS = A.KELAS AND B.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN AND B.PETUGAS_REKAM = ?)"; $query_params = [$session_user_id, $session_user_id];
+        $db_ext = db_query($db_connect, $query, $query_params);
 
         if(mysqli_num_rows($db_ext) > 0){
             while ($data = mysqli_fetch_array($db_ext)) 
             {
-                $query_update   = "UPDATE tb_wali_kelas_temp SET STATUS_VALID = 'T', KETERANGAN = 'Data Wali Kelas sudah pernah direkam sebelumnya.' 
-                                                        WHERE 1=1 AND UPPER(NIP) = UPPER('".$data['NIP']."') AND UPPER(KELAS) = UPPER('".$data['KELAS']."') AND UPPER(TAHUN_PELAJARAN) = UPPER('".$data['TAHUN_PELAJARAN']."') AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id')";
-                $db_upd         = mysqli_query($db_connect,$query_update);
+                $db_upd   = db_query($db_connect, "UPDATE tb_wali_kelas_temp SET STATUS_VALID = 'T', KETERANGAN = 'Data Wali Kelas sudah pernah direkam sebelumnya.' 
+                                                        WHERE 1=1 AND NIP = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND PETUGAS_REKAM = ?", [$data['NIP'], $data['KELAS'], $data['TAHUN_PELAJARAN'], $session_user_id]);
             }
         }
 
@@ -48,8 +48,8 @@ else
 
     $query          = "INSERT INTO tb_wali_kelas (NIP, KELAS, TAHUN_PELAJARAN, TGL_REKAM, PETUGAS_REKAM) 
                        SELECT NIP, KELAS, TAHUN_PELAJARAN, NOW(), PETUGAS_REKAM FROM tb_wali_kelas_temp A 
-                       WHERE 1=1 AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id') ";
-    $db_ext         = mysqli_query($db_connect,$query);
+                       WHERE 1=1 AND PETUGAS_REKAM = ? "; $query_params = [$session_user_id];
+    $db_ext         = db_query($db_connect, $query, $query_params);
 
     if($db_ext == true)
     {

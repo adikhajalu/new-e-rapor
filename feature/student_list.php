@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -125,7 +126,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
 
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
@@ -170,16 +170,12 @@
     $(document).ready(function(){
       loadDataSiswa('','','',1,10);
 
-      // if (window.statusAdmin == 'Y') {
           $("#btn-add-siswa").show();
-      // } else {
-      //     $("#btn-add-siswa").hide();
-      // }
 
       $("#btn-search-siswa").click(function(){
         var searchType            = $("#search-type").val();
         var searchVal             = $("#search-val").val();
-        var page                  = $("#select-page").val();
+        var page                  = 1; // pencarian baru selalu mulai dari halaman 1
         var jmlPerPage            = $("#select-jml-per-page").val();
         var searchTahunAjaran  = $("#search-tahun-pelajaran").val();
 
@@ -190,17 +186,15 @@
         }
         
         if((searchType == "" || searchVal == "") && searchTahunAjaran == ""){
-          loadDataSiswa('','','',1,10);
+          loadDataSiswa('','','',1,jmlPerPage);
         } else {
           loadDataSiswa(searchType,searchVal,searchTahunAjaran,page,jmlPerPage);
         }
       });
 
       $("#select-jml-per-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
-        $("#search-tahun-pelajaran").val("");
         
+        // Filter pencarian tetap berlaku saat berpindah halaman.
         var searchType            = $("#search-type").val();
         var searchVal             = $("#search-val").val();
         var page                  = $("#select-page").val("1");
@@ -211,10 +205,8 @@
         
       });
 
-      $("#select-jml-per-page, #select-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
-        $("#search-tahun-pelajaran").val("");
+      $("#select-page").on('change', function(){
+        // Filter pencarian tetap berlaku saat berpindah halaman.
         var searchType            = $("#search-type").val();
         var searchVal             = $("#search-val").val();
         var page                  = $("#select-page").val();
@@ -256,14 +248,13 @@
             var v_selected  = "";
             for(var i=0; i < jdata.data.length; i++){
               tb_siswa += "<tr>";
-              tb_siswa += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].TAHUN_PELAJARAN + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].KELAS + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].NIS + "</td>";
-              tb_siswa += "<td>" + jdata.data[i].NAMA_SISWA + "</td>";
-              tb_siswa += "<td>" + jdata.data[i].NIP_WALI_KELAS + " - " + jdata.data[i].NAMA_WALI_KELAS + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].KELAS) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].NIS) + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NAMA_SISWA) + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NIP_WALI_KELAS) + " - " + escapeHtml(jdata.data[i].NAMA_WALI_KELAS) + "</td>";
 
-              // if(window.statusAdmin == 'Y'){
                   tb_siswa += `<td style='text-align: center;'>
                                   <a href='ubah_siswa?datasent=` + encodeURIComponent(encryptJSON({
                                       nis: jdata.data[i].NIS,
@@ -271,22 +262,19 @@
                                       // semester: jdata.data[i].SEMESTER,
                                       tahunAjaran: jdata.data[i].TAHUN_PELAJARAN
                                   }, '<?=$session_key?>')) + `'>
-                                      <img style='display: inline-block' src='../assets/images/edit-orange.png' width='30px' title='ubah'>
+                                      <span class='er-act er-act-edit' title='ubah' aria-label='ubah'><i class='ti ti-pencil'></i></span>
                                   </a>
-                                  <a id='btn-delete-siswa' href='#' onclick='deleteDataSiswa("` + jdata.data[i].NIS + `","` + jdata.data[i].KELAS + `","` + jdata.data[i].TAHUN_PELAJARAN + `")'>
-                                      <img style='display: inline-block' src='../assets/images/delete-red.png' width='30px' title='hapus'>
+                                  <a id='btn-delete-siswa' href='#' onclick='deleteDataSiswa("` + escapeJsAttr(jdata.data[i].NIS) + `","` + escapeJsAttr(jdata.data[i].KELAS) + `","` + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + `")'>
+                                      <span class='er-act er-act-delete' title='hapus' aria-label='hapus'><i class='ti ti-trash'></i></span>
                                   </a>
                               </td>`;
-              // } else {
-              //     tb_siswa += `<td style='text-align: center;'> - </td>`;
-              // }
 
               tb_siswa += "</tr>";
             }
 
             $("#tb-siswa").html(tb_siswa);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
             $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
 
             for(var i=1; i <= jdata.jml_page; i++){
@@ -310,7 +298,6 @@
     }
 
     function deleteDataSiswa(nis,kelas,tahunAjaran){
-      console.log('nis');
       if(nis == ""  || kelas == "" || tahunAjaran == ""){
         alert("Data siswa tidak ditemukan.");
         return false;

@@ -1,11 +1,10 @@
 <?php
   include_once '../includes/session.php';
+  require_role('GURU');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
   $datasent      = isset($_GET['datasent']) ? $_GET['datasent'] : '-';
   $semester_sent = isset($_GET['semester']) ? $_GET['semester'] : '-';
-  // $page          = isset($_GET['page']) ? $_GET['page'] : 1;
-  // $jml_per_page  = isset($_GET['jml_per_page']) ? $_GET['jml_per_page'] : 10;
 ?>
 <style>
 /* Latar belakang popup */
@@ -115,7 +114,15 @@
                       <input type="hidden" id="tahun-pelajaran" class="form-control" value="">
                       <input type="hidden" id="kelas" class="form-control" value="">
                     </div>
-                    <button id='btn-save' type='button' class='btn btn-primary' style='margin-left: auto;'>Simpan Kokurikuler dan Catatan</button>
+                    <div style="margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap;">
+                      <button id='btn-download-template-kokurikuler' type='button' class='btn btn-outline-primary' title='Unduh template Excel kokurikuler & catatan wali kelas untuk kelas dan semester ini'>
+                        <i data-feather="download" style="display: inline-block; width: 16px;"></i> Template Excel
+                      </button>
+                      <button id='btn-upload-kokurikuler' type='button' class='btn btn-outline-primary' title='Ubah kokurikuler & catatan wali kelas secara massal dari file Excel'>
+                        <i data-feather="upload" style="display: inline-block; width: 16px;"></i> Upload Excel
+                      </button>
+                      <button id='btn-save' type='button' class='btn btn-primary'>Simpan Kokurikuler dan Catatan</button>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -205,6 +212,45 @@
         
         <button id="btn-print" type="button" onclick="cetak()" class="btn btn-primary">Cetak</button>
 
+      </div>
+    </div>
+
+    <!-- Modal Upload Excel Kokurikuler & Catatan Wali Kelas -->
+    <div id="modalUploadKokurikuler" class="modal">
+      <div class="modal-content" style="width: min(1200px, 100%);">
+        <span class="close" onclick="closeUploadKokurikuler()">&times;</span>
+        <h4>Upload Kokurikuler &amp; Catatan Wali Kelas</h4>
+        <p style="margin: 4px 0 12px;"><span id="upload-kok-identitas"></span></p>
+        <ol style="margin: 0 0 12px 18px; list-style: decimal; font-size: 13px;">
+          <li>Unduh <a href="#" onclick="downloadTemplateKokurikuler(); return false;">template Excel</a> kelas &amp; semester ini (sudah berisi data saat ini).</li>
+          <li>Ubah kolom <b id="upload-kok-kolom">KOKURIKULER dan CATATAN WALI KELAS</b>. Sel yang dikosongkan akan menghapus isinya.</li>
+          <li>Pilih file lalu tekan <b>Preview</b>, periksa perubahan, kemudian <b>Simpan Perubahan</b>.</li>
+          <li>Isian di tabel halaman ini yang belum disimpan akan tertimpa data dari file setelah disimpan.</li>
+        </ol>
+        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+          <input type="file" id="file-kokurikuler" accept=".xlsx" class="form-control" style="max-width: 420px;">
+          <button id="btn-preview-kokurikuler" type="button" class="btn btn-primary">Preview</button>
+        </div>
+        <div id="upload-kok-ringkasan" style="margin-top: 14px;"></div>
+        <div class="table-responsive" id="upload-kok-tabel-area" style="display: none; margin-top: 10px; max-height: 55vh; overflow-y: auto;">
+          <table class="table table-hover">
+            <thead>
+              <tr style="text-align: center; font-weight: bold;">
+                <td>Baris</td>
+                <td>NIS</td>
+                <td>Nama Siswa</td>
+                <td class="upload-kok-col-kokurikuler">Kokurikuler</td>
+                <td>Catatan Wali Kelas</td>
+                <td>Status</td>
+              </tr>
+            </thead>
+            <tbody id="tb-preview-kokurikuler"></tbody>
+          </table>
+        </div>
+        <div style="margin-top: 14px; display: flex; gap: 8px; justify-content: flex-end;">
+          <button type="button" class="btn btn-secondary" onclick="closeUploadKokurikuler()">Batal</button>
+          <button id="btn-simpan-upload-kokurikuler" type="button" class="btn btn-primary" disabled>Simpan Perubahan</button>
+        </div>
       </div>
     </div>
 
@@ -378,8 +424,7 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../includes/include_script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
+    <!-- include_script.js sudah dimuat oleh includes/sidebar_menu.php (jangan dimuat dua kali) -->
 
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
@@ -432,7 +477,6 @@
     function openMetricModal(kategori, nis, namaSiswa, tahunPelajaran, semester, kelas) {
       if(kategori == 'ABSENSI') {
         document.getElementById("modalAbsensi").style.display = "flex";
-        // alert("NIS: " + nis + "\nTahun Pelajaran: " + tahunPelajaran + "\nSemester: " + semester + "\nKelas: " + kelas);
         loadDataAbsensi(nis, namaSiswa, tahunPelajaran, semester, kelas);
       }
 
@@ -464,27 +508,11 @@
       }
     }
 
-    function submitForm() {
-      let data = {
-        tanggal: document.getElementById("tgl").value,
-        wali: document.getElementById("wali").value,
-        nipWali: document.getElementById("nipWali").value,
-        kepsek: document.getElementById("kepsek").value,
-        nipKepsek: document.getElementById("nipKepsek").value
-      };
-
-      if (!data.tanggal || !data.wali || !data.nipWali || !data.kepsek || !data.nipKepsek) {
-        alert("Semua field wajib diisi!");
-        return;
-      }
-
-      closeModal();
-    }
   </script>
 
   <script type="text/javascript">
     $(document).ready(function(){
-      var dataDecrypt = decryptJSON(decodeURIComponent('<?php echo $datasent; ?>'), '<?=$session_key?>');
+      var dataDecrypt = decryptJSON(decodeURIComponent(<?= json_encode($datasent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>), '<?=$session_key?>');
       var selectSemester = $("#search-semester").val();
       $('#data-tahun-penilaian').val(dataDecrypt.tahunAjaran);
       $('#data-semester').val(selectSemester);
@@ -493,9 +521,10 @@
       $("#kelas-title").text(" Kelas " + dataDecrypt.kelas + " Tahun Ajaran " + dataDecrypt.tahunAjaran);
       $("#tahun-pelajaran").val(dataDecrypt.tahunAjaran);
       $("#kelas").val(dataDecrypt.kelas);
-      if('<?=$semester_sent;?>' != '-')
+      var semesterSent = <?= json_encode($semester_sent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>;
+      if(semesterSent != '-')
       {
-        $("#search-semester").val('<?=$semester_sent;?>');
+        $("#search-semester").val(semesterSent);
         loadDataSiswa();
       }
       else
@@ -543,8 +572,15 @@
 
       $("#btn-save").click(function(){
          updateKokurikulerCatatan();
-        
+
       });
+
+      // Upload Excel kokurikuler & catatan wali kelas
+      $("#btn-download-template-kokurikuler").click(downloadTemplateKokurikuler);
+      $("#btn-upload-kokurikuler").click(openUploadKokurikuler);
+      $("#btn-preview-kokurikuler").click(previewUploadKokurikuler);
+      $("#btn-simpan-upload-kokurikuler").click(simpanUploadKokurikuler);
+      $("#file-kokurikuler").on("change", resetPreviewKokurikuler);
 
     });
 
@@ -555,26 +591,15 @@
       var cekTahunAjaran = $("#tahun-pelajaran").val();
 
       $('#data-semester').val(selectSemester);
-      
-      // if(page == null || page == "" || page == 0)
-      // {
-      //   page = 1;
-      // }
 
-      // if(jmlPerPage == null || jmlPerPage == "" || jmlPerPage == 0)
-      //   {
-      //   jmlPerPage = 10;
-      // }
 
-      $.ajax({
+$.ajax({
         url: "../proses/proses_get_siswa_perkelas_list.php",
         type: "POST",
             data: {
               tahunPelajaran    : cekTahunAjaran,
               kelas             : cekKelas,
               semester          : selectSemester,
-              // page              : page,
-              // jmlPerPage        : jmlPerPage,
               statusAdmin       : window.statusAdmin
             },
         success: function(response){
@@ -586,23 +611,22 @@
             var v_selected  = "";
             for(var i=0; i < jdata.data.length; i++){
               tb_siswa += "<tr>";
-              tb_siswa += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].NIS + "</td>";
-              tb_siswa += "<td style='text-align: left;'>" + jdata.data[i].NAMA_SISWA + "</td>";
-              tb_siswa += "<td style='text-align: center; font-weight: bold;'><span class='metric-clickable' onclick='openMetricModal(\"MAPEL\",\"" + jdata.data[i].NIS + "\",\"" + escapeHtmlAttr(jdata.data[i].NAMA_SISWA) + "\",\"" + jdata.data[i].TAHUN_PELAJARAN + "\",\"" + jdata.data[i].KELAS + "\",\"" + jdata.data[i].SEMESTER + "\")'>" + jdata.data[i].JML_MAPEL + "</span></td>";
-              tb_siswa += "<td style='text-align: center; font-weight: bold;'><span class='metric-clickable' onclick='openMetricModal(\"ESKUL\",\"" + jdata.data[i].NIS + "\",\"" + escapeHtmlAttr(jdata.data[i].NAMA_SISWA) + "\",\"" + jdata.data[i].TAHUN_PELAJARAN + "\",\"" + jdata.data[i].KELAS + "\",\"" + jdata.data[i].SEMESTER + "\")'>" + jdata.data[i].JML_ESKUL + "</span></td>";
-              tb_siswa += "<td style='text-align: center; font-weight: bold;'><span class='metric-clickable' onclick='openMetricModal(\"ABSENSI\",\"" + jdata.data[i].NIS + "\",\"" + escapeHtmlAttr(jdata.data[i].NAMA_SISWA) + "\",\"" + jdata.data[i].TAHUN_PELAJARAN + "\",\"" + jdata.data[i].KELAS + "\",\"" + jdata.data[i].SEMESTER + "\")'>" + jdata.data[i].JML_TIDAK_HADIR + "</span></td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].NIS) + "</td>";
+              tb_siswa += "<td style='text-align: left;'>" + escapeHtml(jdata.data[i].NAMA_SISWA) + "</td>";
+              tb_siswa += "<td style='text-align: center; font-weight: bold;'><span class='metric-clickable' onclick='openMetricModal(\"MAPEL\",\"" + escapeJsAttr(jdata.data[i].NIS) + "\",\"" + escapeJsAttr(jdata.data[i].NAMA_SISWA) + "\",\"" + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + "\",\"" + escapeJsAttr(jdata.data[i].KELAS) + "\",\"" + escapeJsAttr(jdata.data[i].SEMESTER) + "\")'>" + escapeHtml(jdata.data[i].JML_MAPEL) + "</span></td>";
+              tb_siswa += "<td style='text-align: center; font-weight: bold;'><span class='metric-clickable' onclick='openMetricModal(\"ESKUL\",\"" + escapeJsAttr(jdata.data[i].NIS) + "\",\"" + escapeJsAttr(jdata.data[i].NAMA_SISWA) + "\",\"" + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + "\",\"" + escapeJsAttr(jdata.data[i].KELAS) + "\",\"" + escapeJsAttr(jdata.data[i].SEMESTER) + "\")'>" + escapeHtml(jdata.data[i].JML_ESKUL) + "</span></td>";
+              tb_siswa += "<td style='text-align: center; font-weight: bold;'><span class='metric-clickable' onclick='openMetricModal(\"ABSENSI\",\"" + escapeJsAttr(jdata.data[i].NIS) + "\",\"" + escapeJsAttr(jdata.data[i].NAMA_SISWA) + "\",\"" + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + "\",\"" + escapeJsAttr(jdata.data[i].KELAS) + "\",\"" + escapeJsAttr(jdata.data[i].SEMESTER) + "\")'>" + escapeHtml(jdata.data[i].JML_TIDAK_HADIR) + "</span></td>";
 
               if(!jdata.data[i].KELAS.startsWith('XIII')){
                 tb_siswa += "<td><div style='display: flex; align-items: center; gap: 10px;'>";
                 if(jdata.data[i].STATUS_BOLEH_UBAH == "Y")
                 {
-                  tb_siswa += "<textarea id='kokurikuler-" + jdata.data[i].NIS + "' cols='20' rows='2' style='border: 1px solid #999;'>" + formatNull(jdata.data[i].KOKURIKULER) + "</textarea>";
-                  // tb_siswa += "<button id='btn-kokurikuler' onclick='updateCatatan(\"KOKURIKULER\",\"" + jdata.data[i].NIS + "\",\"" + jdata.data[i].TAHUN_PELAJARAN + "\",\"" + jdata.data[i].KELAS + "\",\"" + jdata.data[i].SEMESTER + "\")' type='button' class='btn btn-primary' style='padding: 2px 5px; font-size: 10px;'>Simpan</button>";
+                  tb_siswa += "<textarea id='kokurikuler-" + escapeHtml(jdata.data[i].NIS) + "' cols='20' rows='2' style='border: 1px solid #999;'>" + escapeHtml(formatNull(jdata.data[i].KOKURIKULER)) + "</textarea>";
                 }
                 else
                 {
-                  tb_siswa += "<textarea disabled id='kokurikuler-" + jdata.data[i].NIS + "' cols='20' rows='2' style='border: 1px solid #999;'>" + formatNull(jdata.data[i].KOKURIKULER) + "</textarea>"; 
+                  tb_siswa += "<textarea disabled id='kokurikuler-" + escapeHtml(jdata.data[i].NIS) + "' cols='20' rows='2' style='border: 1px solid #999;'>" + escapeHtml(formatNull(jdata.data[i].KOKURIKULER)) + "</textarea>"; 
                 }
                 tb_siswa += "</td>";
               }
@@ -615,12 +639,11 @@
               tb_siswa += "<td><div style='display: flex; align-items: center; gap: 10px;'>";
               if(jdata.data[i].STATUS_BOLEH_UBAH == "Y")
               {
-                tb_siswa += "<textarea id='catatan-wali-kelas-" + jdata.data[i].NIS + "' cols='20' rows='2' style='border: 1px solid #999;'>" + formatNull(jdata.data[i].CATATAN_WALI_KELAS) + "</textarea>";
-                // tb_siswa += "<button id='btn-update-catatan' onclick='updateCatatan(\"CATATAN_WALI_KELAS\",\"" + jdata.data[i].NIS + "\",\"" + jdata.data[i].TAHUN_PELAJARAN + "\",\"" + jdata.data[i].KELAS + "\",\"" + jdata.data[i].SEMESTER + "\")' type='button' class='btn btn-primary' style='padding: 2px 5px; font-size: 10px;'>Simpan</button>";
+                tb_siswa += "<textarea id='catatan-wali-kelas-" + escapeHtml(jdata.data[i].NIS) + "' cols='20' rows='2' style='border: 1px solid #999;'>" + escapeHtml(formatNull(jdata.data[i].CATATAN_WALI_KELAS)) + "</textarea>";
               }
               else
               {
-                tb_siswa += "<textarea disabled id='catatan-wali-kelas-" + jdata.data[i].NIS + "' cols='20' rows='2' style='border: 1px solid #999;'>" + formatNull(jdata.data[i].CATATAN_WALI_KELAS) + "</textarea>"; 
+                tb_siswa += "<textarea disabled id='catatan-wali-kelas-" + escapeHtml(jdata.data[i].NIS) + "' cols='20' rows='2' style='border: 1px solid #999;'>" + escapeHtml(formatNull(jdata.data[i].CATATAN_WALI_KELAS)) + "</textarea>"; 
               }
               
               tb_siswa += "</td>";
@@ -641,11 +664,11 @@
 
                 if(jdata.data[i].STATUS_BOLEH_UBAH == "Y")
                 {
-                  tb_siswa += "<input data-nis='" + jdata.data[i].NIS + "' id='lsp_" + jdata.data[i].NIS + "_" + cekTahunAjaran.replace("/", "_") + "_" + cekKelas.replace(".", "_") + "_" + selectSemester + "' type='checkbox' " + stCekLsp + " onchange='redaksiLulus(\"LSP\",\"" + jdata.data[i].NIS + "\",\"" + jdata.data[i].TAHUN_PELAJARAN + "\",\"" + jdata.data[i].KELAS + "\",\"" + jdata.data[i].SEMESTER + "\")'/> <span id='ket-lulus-lsp_" + jdata.data[i].NIS + "_" + cekTahunAjaran.replace("/", "_") + "_" + cekKelas.replace(".", "_") + "_" + selectSemester + "'> " + stLulusLsp + "</span>";
+                  tb_siswa += "<input data-nis='" + escapeHtml(jdata.data[i].NIS) + "' id='lsp_" + escapeHtml(jdata.data[i].NIS) + "_" + escapeHtml(cekTahunAjaran.replace("/", "_")) + "_" + escapeHtml(cekKelas.replace(".", "_")) + "_" + escapeHtml(selectSemester) + "' type='checkbox' " + stCekLsp + " onchange='redaksiLulus(\"LSP\",\"" + escapeJsAttr(jdata.data[i].NIS) + "\",\"" + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + "\",\"" + escapeJsAttr(jdata.data[i].KELAS) + "\",\"" + escapeJsAttr(jdata.data[i].SEMESTER) + "\")'/> <span id='ket-lulus-lsp_" + escapeHtml(jdata.data[i].NIS) + "_" + escapeHtml(cekTahunAjaran.replace("/", "_")) + "_" + escapeHtml(cekKelas.replace(".", "_")) + "_" + escapeHtml(selectSemester) + "'> " + stLulusLsp + "</span>";
                 }
                 else
                 {
-                  tb_siswa += "<input data-nis='" + jdata.data[i].NIS + "' id='lsp_" + jdata.data[i].NIS + "_" + jdata.data[i].TAHUN_PELAJARAN + "_" + jdata.data[i].KELAS + "_" + jdata.data[i].SEMESTER + "' type='checkbox' " + stCekLsp + " disabled/> <span id='ket-lulus-lsp'> " + stLulusLsp + "</span>";
+                  tb_siswa += "<input data-nis='" + escapeHtml(jdata.data[i].NIS) + "' id='lsp_" + escapeHtml(jdata.data[i].NIS) + "_" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "_" + escapeHtml(jdata.data[i].KELAS) + "_" + escapeHtml(jdata.data[i].SEMESTER) + "' type='checkbox' " + stCekLsp + " disabled/> <span id='ket-lulus-lsp'> " + stLulusLsp + "</span>";
                 }
 
                 tb_siswa += "</td>";
@@ -657,16 +680,19 @@
               
               tb_siswa += `<td style='text-align: center;'>
                               <a href='#' onclick="openModal(`+ "'SATUAN','" +encodeURIComponent(encryptJSON({nis: jdata.data[i].NIS,kelas: jdata.data[i].KELAS,semester: jdata.data[i].SEMESTER,tahunAjaran: jdata.data[i].TAHUN_PELAJARAN}, '<?=$session_key?>'))+`')">
-                                  <img style='display: inline-block' src='../assets/images/print-gray.png' width='30px' title='cetak rapor'>
+                                  <span class='er-act er-act-print' title='cetak rapor' aria-label='cetak rapor'><i class='ti ti-printer'></i></span>
                               </a>
                           </td>`;
               tb_siswa += "</tr>";
             }
 
             $("#tb-siswa").html(tb_siswa);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
-            $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
+            setStatusUploadKokurikuler(jdata.data.length > 0 && jdata.data[0].STATUS_BOLEH_UBAH == "Y");
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
+            // jmlPerPage tidak didefinisikan di fungsi ini (paginasi dinonaktifkan) -> ambil dari elemen.
+            var jmlPerPageSel = $("#select-jml-per-page").val();
+            $("#select-jml-per-page").val(jmlPerPageSel);
 
             for(var i=1; i <= jdata.jml_page; i++){
               if(i == page) 
@@ -683,6 +709,7 @@
 
           } else {
             $("#tb-siswa").html("<tr><td colspan='9'><center>-- Data tidak ditemukan --</center></td></tr>");
+            setStatusUploadKokurikuler(false);
           }
         }
       });
@@ -761,6 +788,171 @@
       });
     }
 
+    // ================= Upload Excel kokurikuler & catatan wali kelas =================
+
+    function identitasKelasAktif() {
+      return {
+        kelas       : $("#kelas").val(),
+        tahunAjaran : $("#tahun-pelajaran").val(),
+        semester    : $("#search-semester").val()
+      };
+    }
+
+    // Upload hanya aktif selama jadwal penilaian dibuka (server juga memeriksa).
+    function setStatusUploadKokurikuler(bolehUbah) {
+      $("#btn-upload-kokurikuler")
+        .prop("disabled", !bolehUbah)
+        .attr("title", bolehUbah
+          ? "Ubah kokurikuler & catatan wali kelas secara massal dari file Excel"
+          : "Jadwal penilaian untuk semester ini belum dibuka atau sudah ditutup");
+    }
+
+    function downloadTemplateKokurikuler() {
+      var p = identitasKelasAktif();
+      window.location.href = "download_template_kokurikuler_catatan"
+        + "?kelas=" + encodeURIComponent(p.kelas)
+        + "&tahunAjaran=" + encodeURIComponent(p.tahunAjaran)
+        + "&semester=" + encodeURIComponent(p.semester);
+    }
+
+    function openUploadKokurikuler() {
+      var p = identitasKelasAktif();
+      var adaKokurikuler = !p.kelas.startsWith("XIII");
+      $("#upload-kok-identitas").text("Kelas " + p.kelas + "  |  Tahun Ajaran " + p.tahunAjaran + "  |  Semester " + p.semester);
+      $("#upload-kok-kolom").text(adaKokurikuler ? "KOKURIKULER dan CATATAN WALI KELAS" : "CATATAN WALI KELAS");
+      $("#file-kokurikuler").val("");
+      resetPreviewKokurikuler();
+      document.getElementById("modalUploadKokurikuler").style.display = "flex";
+    }
+
+    function closeUploadKokurikuler() {
+      document.getElementById("modalUploadKokurikuler").style.display = "none";
+    }
+
+    function resetPreviewKokurikuler() {
+      $("#upload-kok-ringkasan").html("");
+      $("#tb-preview-kokurikuler").html("");
+      $("#upload-kok-tabel-area").hide();
+      $("#btn-simpan-upload-kokurikuler").prop("disabled", true);
+    }
+
+    function pesanUploadKokurikuler(teks, jenis) {
+      var warna = { error: ["#fef2f2", "#991b1b", "#fecaca"], info: ["#eff6ff", "#1e40af", "#bfdbfe"], ok: ["#ecfdf5", "#065f46", "#a7f3d0"] }[jenis || "info"];
+      return "<div style='background:" + warna[0] + "; color:" + warna[1] + "; border:1px solid " + warna[2] + "; padding:10px 12px; border-radius:8px;'>" + teks + "</div>";
+    }
+
+    // Isi sel: tampilkan "lama -> baru" bila berubah. Semua data di-escape.
+    function selPerubahanKokurikuler(lama, baru, status) {
+      if (status !== "UBAH" || lama === baru) {
+        return "<div style='white-space: pre-wrap;'>" + escapeHtml(status === "ERROR" ? baru : lama) + "</div>";
+      }
+      return "<div style='white-space: pre-wrap; color:#9ca3af; text-decoration: line-through;'>" + (lama === "" ? "<i>(kosong)</i>" : escapeHtml(lama)) + "</div>"
+           + "<div style='white-space: pre-wrap; background:#ecfdf5; color:#065f46; padding:2px 4px; border-radius:4px; margin-top:4px;'>" + (baru === "" ? "<i>(dikosongkan)</i>" : escapeHtml(baru)) + "</div>";
+    }
+
+    function previewUploadKokurikuler() {
+      var file = $("#file-kokurikuler")[0].files[0];
+      if (!file) { alert("Pilih file Excel terlebih dahulu."); return; }
+      if (!/\.xlsx$/i.test(file.name)) { alert("Format file harus .xlsx (gunakan template dari halaman ini)."); return; }
+      if (file.size > 2 * 1024 * 1024) { alert("Ukuran file melebihi 2 MB."); return; }
+
+      var p  = identitasKelasAktif();
+      var fd = new FormData();
+      fd.append("file_excel", file);
+      fd.append("kelas", p.kelas);
+      fd.append("tahunAjaran", p.tahunAjaran);
+      fd.append("semester", p.semester);
+
+      resetPreviewKokurikuler();
+      $("#upload-kok-ringkasan").html(pesanUploadKokurikuler("Memproses file . . ."));
+      $("#btn-preview-kokurikuler").prop("disabled", true);
+
+      $.ajax({
+        url: "../proses/proses_preview_upload_kokurikuler_catatan.php",
+        type: "POST",
+        data: fd,
+        processData: false,
+        contentType: false,
+        success: function (response) {
+          var jdata = JSON.parse(response);
+          if (!jdata.isSuccessful) {
+            $("#upload-kok-ringkasan").html(pesanUploadKokurikuler(escapeHtml(jdata.msg), "error"));
+            return;
+          }
+
+          var r = jdata.ringkasan;
+          $(".upload-kok-col-kokurikuler").toggle(!!r.adaKokurikuler);
+
+          var tb = "";
+          for (var i = 0; i < jdata.data.length; i++) {
+            var d = jdata.data[i];
+            var bg = d.status === "ERROR" ? " style='background:#fef2f2;'" : "";
+            var status = d.status === "UBAH"
+              ? "<span style='color:#1d4ed8; font-weight:600;'>Diubah</span>"
+              : d.status === "SAMA"
+                ? "<span style='color:#6b7280;'>Tidak berubah</span>"
+                : "<span style='color:#b91c1c; font-weight:600;'>Error</span><div style='color:#b91c1c; font-size:12px; white-space: normal;'>" + escapeHtml(d.keterangan) + "</div>";
+
+            tb += "<tr" + bg + ">";
+            tb += "<td style='text-align:center;'>" + escapeHtml(d.baris) + "</td>";
+            tb += "<td style='text-align:center;'>" + escapeHtml(d.nis) + "</td>";
+            tb += "<td class='breakword'>" + escapeHtml(d.nama) + "</td>";
+            if (r.adaKokurikuler) {
+              tb += "<td class='breakword'>" + selPerubahanKokurikuler(d.kokurikulerLama, d.kokurikulerBaru, d.status) + "</td>";
+            }
+            tb += "<td class='breakword'>" + selPerubahanKokurikuler(d.catatanLama, d.catatanBaru, d.status) + "</td>";
+            tb += "<td style='text-align:center; white-space: normal;'>" + status + "</td>";
+            tb += "</tr>";
+          }
+          $("#tb-preview-kokurikuler").html(tb);
+          $("#upload-kok-tabel-area").show();
+
+          var info = "<b>" + escapeHtml(r.total) + "</b> baris dibaca: "
+                   + "<b>" + escapeHtml(r.ubah) + "</b> diubah, "
+                   + escapeHtml(r.sama) + " tidak berubah, "
+                   + "<b>" + escapeHtml(r.error) + "</b> error.";
+          if (r.tidakAdaDiFile > 0) {
+            info += " " + escapeHtml(r.tidakAdaDiFile) + " siswa kelas ini tidak ada di file (tidak diubah).";
+          }
+          info += "<br>" + escapeHtml(jdata.msg);
+          // Panel ringkasan seragam dengan halaman upload lain: Total / Valid / Invalid (+ Diubah)
+          var statHtml = "<div class='er-upload-ringkasan'>"
+                       + erRenderStatUpload({ total: r.total, valid: Number(r.ubah) + Number(r.sama), invalid: r.error })
+                       + "<span class='er-stat er-stat-total' title='Siswa yang isinya akan diperbarui'><i class='ti ti-pencil'></i>Diubah <b>" + escapeHtml(r.ubah) + "</b></span>"
+                       + "</div>";
+          $("#upload-kok-ringkasan").html(statHtml + pesanUploadKokurikuler(info, r.error > 0 ? "error" : (r.bisaSimpan ? "ok" : "info")));
+          $("#btn-simpan-upload-kokurikuler").prop("disabled", !r.bisaSimpan);
+        },
+        complete: function () {
+          $("#btn-preview-kokurikuler").prop("disabled", false);
+        }
+      });
+    }
+
+    function simpanUploadKokurikuler() {
+      if (!confirm("Simpan perubahan kokurikuler / catatan wali kelas dari file Excel?")) {
+        return;
+      }
+      $("#btn-simpan-upload-kokurikuler").prop("disabled", true);
+
+      $.ajax({
+        url: "../proses/proses_save_upload_kokurikuler_catatan.php",
+        type: "POST",
+        data: identitasKelasAktif(),
+        success: function (response) {
+          var jdata = JSON.parse(response);
+          alert(jdata.msg);
+          if (jdata.isSuccessful) {
+            closeUploadKokurikuler();
+            loadDataSiswa();
+          } else {
+            resetPreviewKokurikuler();
+            $("#upload-kok-ringkasan").html(pesanUploadKokurikuler(escapeHtml(jdata.msg), "error"));
+          }
+        }
+      });
+    }
+
     function cetak() {
         var tempatDiberikan = $("#tempat-diberikan").val();
         var tglDiberikan    = $("#tgl-diberikan").val();
@@ -812,10 +1004,10 @@
 
             for(var i=0; i < jdata.data.length; i++){
               tb_siswa += "<tr>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].KEHADIRAN + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].SAKIT + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].IZIN + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].TANPA_KETERANGAN + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].KEHADIRAN) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].SAKIT) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].IZIN) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TANPA_KETERANGAN) + "</td>";
               tb_siswa += "</tr>";
             }
 
@@ -854,7 +1046,6 @@
             var tb_siswa    = "";
             var op_page     = "";
             var v_selected  = "";
-            // $("#mapel-title").text(" Kelas " + kelas + " Tahun Ajaran " + tahunAjaran + " Semester " + semester);
             $("#modal-mapel-nis").text(nis);
             $("#modal-mapel-nama-siswa").text(namaSiswa);
             $("#modal-mapel-tahun-ajaran").text(tahunAjaran);
@@ -862,12 +1053,12 @@
             $("#modal-mapel-kelas").text(kelas);
             for(var i=0; i < jdata.data.length; i++){
               tb_siswa += "<tr style=''>";
-              tb_siswa += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_siswa += "<td>" + jdata.data[i].NAMA_MAPEL + "</td>";
-              tb_siswa += "<td>" + jdata.data[i].NAMA_GURU + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].NILAI_AKHIR + "</td>";
-              tb_siswa += "<td><textarea cols='20' rows='1' readonly>" + jdata.data[i].CP_PLUS + "</textarea></td>";
-              tb_siswa += "<td><textarea cols='20' rows='1' readonly>" + jdata.data[i].CP_MIN + "</textarea></td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NAMA_MAPEL) + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NAMA_GURU) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].NILAI_AKHIR) + "</td>";
+              tb_siswa += "<td><textarea cols='20' rows='1' readonly>" + escapeHtml(jdata.data[i].CP_PLUS) + "</textarea></td>";
+              tb_siswa += "<td><textarea cols='20' rows='1' readonly>" + escapeHtml(jdata.data[i].CP_MIN) + "</textarea></td>";
               tb_siswa += "</tr>";
             }
 
@@ -906,7 +1097,6 @@
             var tb_siswa    = "";
             var op_page     = "";
             var v_selected  = "";
-            // $("#mapel-title").text(" Kelas " + kelas + " Tahun Ajaran " + tahunAjaran + " Semester " + semester);
             $("#modal-eskul-nis").text(nis);
             $("#modal-eskul-nama-siswa").text(namaSiswa);
             $("#modal-eskul-tahun-ajaran").text(tahunAjaran);
@@ -914,9 +1104,9 @@
             $("#modal-eskul-kelas").text(kelas);
             for(var i=0; i < jdata.data.length; i++){
               tb_siswa += "<tr style=''>";
-              tb_siswa += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_siswa += "<td>" + jdata.data[i].NAMA_EKSTRAKURIKULER + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].NILAI_AKHIR + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NAMA_EKSTRAKURIKULER) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].NILAI_AKHIR) + "</td>";
               tb_siswa += "</tr>";
             }
 
@@ -937,61 +1127,9 @@
     
     function redaksiLulus(jenis,nis,tahunAjaran,kelas,semester){
       var catatan = '';
-      
-      // if(jenis == 'KOKURIKULER') 
-      // {
-      //   catatan = $("#kokurikuler-" + nis).val();
-      // } 
-      // else if(jenis == 'CATATAN_WALI_KELAS') 
-      // {
-      //   catatan = $("#catatan-wali-kelas-" + nis).val();
-      // } 
-      // else if(jenis == 'LSP')
-      // {
-      //   if($("#lsp_" + nis + "_" + tahunAjaran.replace("/", "_") + "_" + kelas.replace(".", "_") + "_" + semester).is(":checked"))
-      //   {
-      //     catatan = "Y";
-      //   } 
-      //   else 
-      //   {
-      //     catatan = "T";
-      //   }
-      // }
 
-      // if(catatan == null || catatan == "") {
-      //   alert("Catatan wali kelas tidak boleh kosong.");
-      //   return;
-      // }
 
-      // $.ajax({
-      //   url: "../proses/proses_update_catatan.php",
-      //   type: "POST",
-      //       data: {
-      //         jenis           : jenis,
-      //         nis             : nis,
-      //         tahunAjaran     : tahunAjaran,
-      //         kelas           : kelas,
-      //         semester        : semester,
-      //         catatan         : catatan,
-      //         statusAdmin     : window.statusAdmin
-      //       },
-      //   success: function(response){
-      //     var jdata = JSON.parse(response);
-      //     if(jdata.isSuccessful == true){
-              
-      //         var page        = $("#select-page").val();
-      //         var jmlPerPage  = $("#select-jml-per-page").val();
-
-      //         alert(jdata.msg);
-      //         // window.location.href = 'siswa_kelas_perwali?page='+page+'&jml_per_page='+jmlPerPage+'&semester='+ semester +'&datasent=' + encodeURIComponent(encryptJSON({kelas: kelas,tahunAjaran: tahunAjaran}, '<?=$session_key?>'));
-      //         window.location.href = 'siswa_kelas_perwali?semester='+ semester +'&datasent=' + encodeURIComponent(encryptJSON({kelas: kelas,tahunAjaran: tahunAjaran}, '<?=$session_key?>'));
-      //     } else {
-      //       alert(jdata.msg);
-      //     }
-      //   }
-      // });
-
-        if($("#lsp_" + nis + "_" + tahunAjaran.replace("/", "_") + "_" + kelas.replace(".", "_") + "_" + semester).is(":checked"))
+if($("#lsp_" + nis + "_" + tahunAjaran.replace("/", "_") + "_" + kelas.replace(".", "_") + "_" + semester).is(":checked"))
         {
           $("#ket-lulus-lsp_" + nis + "_" + tahunAjaran.replace("/", "_") + "_" + kelas.replace(".", "_") + "_" + semester).text("Lulus");
         } 

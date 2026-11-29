@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -113,7 +114,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
 
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
@@ -157,26 +157,22 @@
     $(document).ready(function(){
       loadDataSubject('','',1,10);
 
-      // if(window.statusAdmin != "Y"){
-      //   $("#add-data-area").hide();
-      // }
 
       $("#btn-search-subject").click(function(){
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
-        var page        = $("#select-page").val();
+        var page        = 1; // pencarian baru selalu mulai dari halaman 1
         var jmlPerPage  = $("#select-jml-per-page").val();
         
         if(searchType == "" || searchVal == ""){
-          loadDataSubject('','',1,10);
+          loadDataSubject('','',1,jmlPerPage);
         } else {
           loadDataSubject(searchType,searchVal,page,jmlPerPage);
         }
       });
 
       $("#select-jml-per-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
+        // Filter pencarian tetap berlaku saat berpindah halaman.
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
         var page        = $("#select-page").val("1");
@@ -187,8 +183,7 @@
       });
 
       $("#select-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
+        // Filter pencarian tetap berlaku saat berpindah halaman.
         var searchType  = $("#search-type").val();
         var searchVal   = $("#search-val").val();
         var page        = $("#select-page").val();
@@ -228,32 +223,27 @@
             var v_selected  = "";
             for(var i=0; i < jdata.data.length; i++){
               tb_subject += "<tr>";
-              tb_subject += "<td style='text-align: right;'>" + jdata.data[i].NOMOR + "</td>";
-              tb_subject += "<td style='text-align: center;'>" + jdata.data[i].TAHUN_PELAJARAN + "</td>";
-              tb_subject += "<td>" + jdata.data[i].NAMA_KATEGORI + "</td>";
-              tb_subject += "<td>" + jdata.data[i].NAMA_SUB_KATEGORI + "</td>";
-              tb_subject += "<td>" + jdata.data[i].NAMA_MAPEL + "</td>";
-              // tb_subject += "<td style='text-align: center;'>" + jdata.data[i].SEMESTER + "</td>";
-              // if(window.statusAdmin == "Y"){
+              tb_subject += "<td style='text-align: right;'>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_subject += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "</td>";
+              tb_subject += "<td>" + escapeHtml(jdata.data[i].NAMA_KATEGORI) + "</td>";
+              tb_subject += "<td>" + escapeHtml(jdata.data[i].NAMA_SUB_KATEGORI) + "</td>";
+              tb_subject += "<td>" + escapeHtml(jdata.data[i].NAMA_MAPEL) + "</td>";
                 tb_subject += `<td style='text-align: center;'>
                                 <a href='edit_subject.php?datasent=` + encodeURIComponent(encryptJSON({
                                     idMapel: jdata.data[i].ID_MAPEL
                                 }, '<?=$session_key?>')) + `'>
-                                    <img id='icon-act-edit` + i + `' style='display: inline-block' src='../assets/images/edit-orange.png' width='30px' title='ubah'>
+                                    <span id='icon-act-edit` + i + `' class='er-act er-act-edit' title='ubah' aria-label='ubah'><i class='ti ti-pencil'></i></span>
                                 </a>
-                                <a id='btn-delete-subject' href='#' onclick='deleteDataSubject("` + jdata.data[i].ID_MAPEL + `")'>
-                                    <img id='icon-act-delete` + i + `' style='display: inline-block' src='../assets/images/delete-red.png' width='30px' title='hapus'>
+                                <a id='btn-delete-subject' href='#' onclick='deleteDataSubject("` + escapeJsAttr(jdata.data[i].ID_MAPEL) + `")'>
+                                    <span id='icon-act-delete` + i + `' class='er-act er-act-delete' title='hapus' aria-label='hapus'><i class='ti ti-trash'></i></span>
                                 </a>
                             </td>`;
-              // } else {
-              //   tb_subject += `<td style='text-align: center;'>-</td>`;
-              // }
               tb_subject += "</tr>";
             }
 
             $("#tb-subject").html(tb_subject);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
             $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
 
             for(var i=1; i <= jdata.jml_page; i++){

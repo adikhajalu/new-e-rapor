@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('GURU');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -148,7 +149,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
 
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
@@ -195,25 +195,23 @@
       $("#btn-search-siswa").click(function(){
         var searchType            = $("#search-type").val();
         var searchVal             = $("#search-val").val();
-        var page                  = $("#select-page").val();
+        var page                  = 1; // pencarian baru selalu mulai dari halaman 1
         var jmlPerPage            = $("#select-jml-per-page").val();
         var searchKelas           = $("#search-kelas").val();
         var searchSemester        = $("#search-semester").val();
         var searchTahunAjaran  = $("#search-tahun-pelajaran").val();
         
         if((searchType == "" || searchVal == "") && searchTahunAjaran == "" && searchKelas == "" && searchSemester == ""){
-          loadDataScore('','','','','',1,10);
+          loadDataScore('','','','','',1,jmlPerPage);
         } else {
           loadDataScore(searchType,searchVal,searchTahunAjaran,searchKelas,searchSemester,page,jmlPerPage);
         }
       });
 
       $("#select-jml-per-page, #select-page").on('change', function(){
-        $("#search-type").val("");
-        $("#search-val").val("");
-        $("#search-kelas").val("");
-        $("#search-semester").val("");
-        $("#search-tahun-pelajaran").val("");
+        // Filter pencarian tetap berlaku saat berpindah halaman.
+        // Ganti jumlah baris per halaman -> kembali ke halaman 1.
+        if (this.id === "select-jml-per-page") { $("#select-page").val("1"); }
         var searchType            = $("#search-type").val();
         var searchVal             = $("#search-val").val();
         var page                  = $("#select-page").val();
@@ -260,14 +258,14 @@
             var v_selected  = "";
             for(var i=0; i < jdata.data.length; i++){
               tb_siswa += "<tr style=''>";
-              tb_siswa += "<td>" + jdata.data[i].NOMOR + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].TAHUN_PELAJARAN + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].SEMESTER + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].KELAS + "</td>";
-              tb_siswa += "<td class='breakword' width='20%'>" + jdata.data[i].NAMA_MAPEL + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].NIS + "</td>";
-              tb_siswa += "<td class='breakword' width='20%'>" + jdata.data[i].NAMA_SISWA + "</td>";
-              tb_siswa += "<td style='text-align: center;'>" + jdata.data[i].NILAI_AKHIR + "</td>";
+              tb_siswa += "<td>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].SEMESTER) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].KELAS) + "</td>";
+              tb_siswa += "<td class='breakword' width='20%'>" + escapeHtml(jdata.data[i].NAMA_MAPEL) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].NIS) + "</td>";
+              tb_siswa += "<td class='breakword' width='20%'>" + escapeHtml(jdata.data[i].NAMA_SISWA) + "</td>";
+              tb_siswa += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].NILAI_AKHIR) + "</td>";
 
               if(jdata.data[i].STATUS_BOLEH_UBAH == "Y")
               {
@@ -279,7 +277,7 @@
                                     semester: jdata.data[i].SEMESTER,
                                     tahunAjaran: jdata.data[i].TAHUN_PELAJARAN
                                 }, '<?=$session_key?>')) + `'>
-                                    <img style='display: inline-block' src='../assets/images/view-blue.png' width='30px' title='lihat'>
+                                    <span class='er-act er-act-view' title='lihat' aria-label='lihat'><i class='ti ti-eye'></i></span>
                                 </a>&nbsp;&nbsp;
                                 <a href='ubah_nilai_mapel?datasent=` + encodeURIComponent(encryptJSON({
                                     idMapel: jdata.data[i].ID_MAPEL,
@@ -288,10 +286,10 @@
                                     semester: jdata.data[i].SEMESTER,
                                     tahunAjaran: jdata.data[i].TAHUN_PELAJARAN
                                 }, '<?=$session_key?>')) + `'>
-                                    <img style='display: inline-block' src='../assets/images/edit-orange.png' width='30px' title='ubah'>
+                                    <span class='er-act er-act-edit' title='ubah' aria-label='ubah'><i class='ti ti-pencil'></i></span>
                                 </a>
-                                <a id='btn-delete-siswa' href='#' onclick='deleteDataPenilaian("` + jdata.data[i].ID_MAPEL + `","` + jdata.data[i].NIS + `","` + jdata.data[i].KELAS + `","` + jdata.data[i].SEMESTER + `","` + jdata.data[i].TAHUN_PELAJARAN + `")'>
-                                    <img style='display: inline-block' src='../assets/images/delete-red.png' width='30px' title='hapus'>
+                                <a id='btn-delete-siswa' href='#' onclick='deleteDataPenilaian("` + escapeJsAttr(jdata.data[i].ID_MAPEL) + `","` + escapeJsAttr(jdata.data[i].NIS) + `","` + escapeJsAttr(jdata.data[i].KELAS) + `","` + escapeJsAttr(jdata.data[i].SEMESTER) + `","` + escapeJsAttr(jdata.data[i].TAHUN_PELAJARAN) + `")'>
+                                    <span class='er-act er-act-delete' title='hapus' aria-label='hapus'><i class='ti ti-trash'></i></span>
                                 </a>
                             </td>`;
               }
@@ -305,7 +303,7 @@
                                     semester: jdata.data[i].SEMESTER,
                                     tahunAjaran: jdata.data[i].TAHUN_PELAJARAN
                                 }, '<?=$session_key?>')) + `'>
-                                    <img style='display: inline-block' src='../assets/images/view-blue.png' width='30px' title='lihat'>
+                                    <span class='er-act er-act-view' title='lihat' aria-label='lihat'><i class='ti ti-eye'></i></span>
                                 </a>
                             </td>`;
               }
@@ -314,8 +312,8 @@
             }
 
             $("#tb-siswa").html(tb_siswa);
-            $("#jml-page").html(jdata.jml_page);
-            $("#jml-data").html(jdata.jml_data);
+            $("#jml-page").html(escapeHtml(jdata.jml_page));
+            $("#jml-data").html(escapeHtml(jdata.jml_data));
             $("#select-jml-per-page [value='"+jmlPerPage+"']").prop('selected', true);
 
             for(var i=1; i <= jdata.jml_page; i++){

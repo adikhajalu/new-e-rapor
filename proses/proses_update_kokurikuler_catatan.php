@@ -1,12 +1,17 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('GURU');
+// Hanya wali kelas yang bersangkutan (atau Admin/Kurikulum).
+require_kelas_access($db_connect, (string) ($_POST['kelas'] ?? ''), (string) ($_POST['tahunAjaran'] ?? ''));
+// Perubahan hanya boleh selama jadwal penilaian dibuka (sama seperti tampilan).
+require_jadwal_penilaian($db_connect, (string) ($_POST['tahunAjaran'] ?? ''), (string) ($_POST['semester'] ?? ''));
 
 header('Content-Type: application/json');
 
-$tahunAjaran = mysqli_real_escape_string($db_connect, $_POST['tahunAjaran'] ?? '');
-$kelas       = mysqli_real_escape_string($db_connect, $_POST['kelas'] ?? '');
-$semester    = mysqli_real_escape_string($db_connect, $_POST['semester'] ?? '');
+$tahunAjaran = (string) ($_POST['tahunAjaran'] ?? '');
+$kelas       = (string) ($_POST['kelas'] ?? '');
+$semester    = (string) ($_POST['semester'] ?? '');
 $dataSiswa   = json_decode($_POST['dataSiswa'] ?? '[]', true);
 
 if($tahunAjaran === '' || $kelas === '' || $semester === '' || !is_array($dataSiswa) || count($dataSiswa) === 0) {
@@ -22,46 +27,34 @@ try {
     mysqli_begin_transaction($db_connect);
 
     foreach($dataSiswa as $siswa) {
-        $nis = mysqli_real_escape_string($db_connect, $siswa['nis'] ?? '');
-        $catatanWaliKelas = mysqli_real_escape_string($db_connect, $siswa['catatanWaliKelas'] ?? '');
-
+        $nis = (string) ($siswa['nis'] ?? '');
         if($nis === '') {
             throw new Exception('NIS siswa tidak ditemukan.');
         }
 
-        $setStatusLsp = '';
-        if(array_key_exists('statusKompetensiLsp', $siswa)) {
-            $statusKompetensiLsp = mysqli_real_escape_string($db_connect, $siswa['statusKompetensiLsp'] ?? 'T');
-            $setStatusLsp = "STATUS_KOMPETENSI_LSP = '$statusKompetensiLsp',";
-        }
+        $set    = ['CATATAN_WALI_KELAS = ?'];
+        $params = [(string) ($siswa['catatanWaliKelas'] ?? '')];
 
         if(array_key_exists('kokurikuler', $siswa)) {
-            $kokurikuler = mysqli_real_escape_string($db_connect, $siswa['kokurikuler'] ?? '');
-            $query = "UPDATE tb_siswa
-                      SET KOKURIKULER = '$kokurikuler',
-                          CATATAN_WALI_KELAS = '$catatanWaliKelas',
-                          $setStatusLsp
-                          TGL_UBAH = NOW(),
-                          PETUGAS_UBAH = '$session_user_id'
-                      WHERE NIS = '$nis'
-                        AND KELAS = '$kelas'
-                        AND TAHUN_PELAJARAN = '$tahunAjaran'
-                        AND SEMESTER = '$semester'";
-        } else {
-            $query = "UPDATE tb_siswa
-                      SET CATATAN_WALI_KELAS = '$catatanWaliKelas',
-                          $setStatusLsp
-                          TGL_UBAH = NOW(),
-                          PETUGAS_UBAH = '$session_user_id'
-                      WHERE NIS = '$nis'
-                        AND KELAS = '$kelas'
-                        AND TAHUN_PELAJARAN = '$tahunAjaran'
-                        AND SEMESTER = '$semester'";
+            array_unshift($set, 'KOKURIKULER = ?');
+            array_unshift($params, (string) ($siswa['kokurikuler'] ?? ''));
         }
 
-        if(!mysqli_query($db_connect, $query)) {
-            throw new Exception(mysqli_error($db_connect));
+        if(array_key_exists('statusKompetensiLsp', $siswa)) {
+            $set[]    = 'STATUS_KOMPETENSI_LSP = ?';
+            $params[] = (string) ($siswa['statusKompetensiLsp'] ?? 'T');
         }
+
+        $set[]  = 'TGL_UBAH = NOW()';
+        $set[]  = 'PETUGAS_UBAH = ?';
+        array_push($params, $session_user_id, $nis, $kelas, $tahunAjaran, $semester);
+
+        db_exec(
+            $db_connect,
+            "UPDATE tb_siswa SET " . implode(', ', $set) . "
+              WHERE NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ?",
+            $params
+        );
     }
 
     mysqli_commit($db_connect);
@@ -73,6 +66,7 @@ try {
     ]);
 } catch(Throwable $e) {
     mysqli_rollback($db_connect);
+    error_log($e->getMessage());
 
     echo json_encode([
         'isSuccessful' => false,

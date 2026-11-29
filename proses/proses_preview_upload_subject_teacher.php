@@ -1,12 +1,14 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 require '../vendor/autoload.php';
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 $response = [
     "isSuccessful" => false,
+    "ret" => "-1",
     "msg" => "",
     "data" => []
 ];
@@ -63,12 +65,12 @@ try {
             ];
         }
         
-        $v_tahun_pelajaran  = trim(mysqli_real_escape_string($db_connect, $data[0]));
-        $v_semester         = trim(mysqli_real_escape_string($db_connect, $data[1]));
-        $v_kelas            = trim(mysqli_real_escape_string($db_connect, $data[2]));
-        $v_id_mapel_semester= trim(mysqli_real_escape_string($db_connect, $data[3]));
+        $v_tahun_pelajaran  = (string) trim($data[0]);
+        $v_semester         = mysqli_real_escape_string($db_connect, trim($data[1]));
+        $v_kelas            = (string) trim($data[2]);
+        $v_id_mapel_semester= (string) trim($data[3]);
         $v_id_mapel         = "";
-        $v_nip_guru_mapel   = trim(mysqli_real_escape_string($db_connect, $data[4]));
+        $v_nip_guru_mapel   = (string) trim($data[4]);
         
         if($v_id_mapel_semester == "" || $v_id_mapel_semester == "--Pilih Mapel--")
         {
@@ -87,29 +89,29 @@ try {
         $v_keterangan       = "";
 
         $query_count        = "SELECT COUNT(1) CNT_ROW FROM tb_mapel A 
-                                WHERE 1=1 AND ID_MAPEL_SEMESTER = UPPER('$v_id_mapel_semester') ";
-        $db_ext             = mysqli_query($db_connect,$query_count);
+                                WHERE 1=1 AND ID_MAPEL_SEMESTER = ? "; $query_count_params = [$v_id_mapel_semester];
+        $db_ext             = db_query($db_connect, $query_count, $query_count_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_cek_mapel  = $data_count['CNT_ROW'];
         $v_status_mapel     = ($v_total_cek_mapel <= 0) ? "T" : "Y";
         $v_keterangan_mapel = ($v_total_cek_mapel <= 0) ? "Mata pelajaran tidak ditemukan. Pastikan mata pelajaran sudah dipilih dengan benar dan sesuai pada template yang tersedia" : "";
 
-        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_user A WHERE 1=1 AND A.STATUS_AKTIF = 'Y' AND A.STATUS_GURU = 'Y' AND A.NIP = UPPER('$v_nip_guru_mapel')";
-        $db_ext             = mysqli_query($db_connect,$query_count_temp);
+        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_user A WHERE 1=1 AND A.STATUS_AKTIF = 'Y' AND A.STATUS_GURU = 'Y' AND A.NIP = ?"; $query_count_temp_params = [$v_nip_guru_mapel];
+        $db_ext             = db_query($db_connect, $query_count_temp, $query_count_temp_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_cek_guru   = $data_count['CNT_ROW'];
         $v_status_cek_guru  = ($v_total_cek_guru <= 0) ? "T" : "Y";
         $v_keterangan_guru  = ($v_total_cek_guru <= 0) ? "Data guru tidak ditemukan atau sudah tidak aktif. Pastikan NIP guru sudah benar dan status guru aktif." : "";
 
-        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_guru_mapel A WHERE 1=1 AND A.ID_MAPEL_SEMESTER = '$v_id_mapel_semester' AND UPPER(KELAS) = UPPER('$v_kelas')";
-        $db_ext             = mysqli_query($db_connect,$query_count_temp);
+        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_guru_mapel A WHERE 1=1 AND A.ID_MAPEL_SEMESTER = ? AND KELAS = ?"; $query_count_temp_params = [$v_id_mapel_semester, $v_kelas];
+        $db_ext             = db_query($db_connect, $query_count_temp, $query_count_temp_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_guru_mapel = $data_count['CNT_ROW'];
         $v_status_guru_mapel= ($v_total_guru_mapel > 0) ? "T" : "Y";
         $v_ket_guru_mapel   = ($v_total_guru_mapel > 0) ? "Data guru dengan mata pelajaran dan kelas tersebut sudah ada. Silakan periksa kembali template data anda." : "";
 
-        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_guru_mapel_temp A WHERE 1=1 AND A.ID_MAPEL_SEMESTER = '$v_id_mapel_semester' AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id')";
-        $db_ext             = mysqli_query($db_connect,$query_count_temp);
+        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_guru_mapel_temp A WHERE 1=1 AND A.ID_MAPEL_SEMESTER = ? AND KELAS = ? AND PETUGAS_REKAM = ?"; $query_count_temp_params = [$v_id_mapel_semester, $v_kelas, $session_user_id];
+        $db_ext             = db_query($db_connect, $query_count_temp, $query_count_temp_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_duplicate  = $data_count['CNT_ROW'];
         $v_status_duplicate = ($v_total_duplicate > 0) ? "T" : "Y";
@@ -153,8 +155,8 @@ try {
         
         if($v_tahun_pelajaran != "" && $v_semester != ""){
             $query  = "INSERT INTO tb_guru_mapel_temp (ID_MAPEL, ID_MAPEL_SEMESTER, KELAS, TAHUN_PELAJARAN, NIP, STATUS_VALID, KETERANGAN, TGL_REKAM, PETUGAS_REKAM) 
-                        VALUES ('$v_id_mapel', '$v_id_mapel_semester', '$v_kelas', '$v_tahun_pelajaran', '$v_nip_guru_mapel', '$v_status_valid', '$v_keterangan', NOW(), '$session_user_id') "; 
-            $db_ext = mysqli_query($db_connect,$query);
+                        VALUES (?, ?, ?, ?, ?, ?, ?, NOW(), ?) "; $query_params = [$v_id_mapel, $v_id_mapel_semester, $v_kelas, $v_tahun_pelajaran, $v_nip_guru_mapel, $v_status_valid, $v_keterangan, $session_user_id]; 
+            $db_ext = db_query($db_connect, $query, $query_params);
         }
         
     }
@@ -164,9 +166,9 @@ try {
                             (SELECT B.NAMA_MAPEL FROM tb_mapel B WHERE B.ID_MAPEL_SEMESTER = A.ID_MAPEL_SEMESTER) NAMA_MAPEL, 
                             (SELECT B.SEMESTER FROM tb_mapel B WHERE B.ID_MAPEL_SEMESTER = A.ID_MAPEL_SEMESTER) SEMESTER 
                     FROM tb_guru_mapel_temp A 
-                    WHERE 1=1 AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id')
-                    ORDER BY A.NIP, A.TAHUN_PELAJARAN DESC, A.ID_MAPEL_SEMESTER";
-    $db_ext         = mysqli_query($db_connect,$query_list);
+                    WHERE 1=1 AND PETUGAS_REKAM = ?
+                    ORDER BY A.NIP, A.TAHUN_PELAJARAN DESC, A.ID_MAPEL_SEMESTER"; $query_list_params = [$session_user_id];
+    $db_ext         = db_query($db_connect, $query_list, $query_list_params);
 
     if(mysqli_num_rows($db_ext) > 0){
         while ($data = mysqli_fetch_array($db_ext)) 
@@ -180,6 +182,7 @@ try {
         $response['msg'] = "Data tidak ditemukan di file.";
     } else {
         $response['isSuccessful'] = true;
+        $response['ret'] = "1";
         $response['data'] = $jdata;
     }
 } catch (Exception $e) {

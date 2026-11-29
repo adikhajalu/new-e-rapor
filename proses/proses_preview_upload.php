@@ -1,12 +1,14 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 require '../vendor/autoload.php';
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 $response = [
     "isSuccessful" => false,
+    "ret" => "-1",
     "msg" => "",
     "data" => []
 ];
@@ -67,12 +69,11 @@ try {
         
         }
         
-        $v_nis              = mysqli_real_escape_string($db_connect, trim($data[0]));
-        $v_nama_siswa       = mysqli_real_escape_string($db_connect, trim($data[1]));
-        $v_alamat           = mysqli_real_escape_string($db_connect, trim($data[2]));
-        $v_kelas            = mysqli_real_escape_string($db_connect, trim($data[3]));
-        $v_tahun_pelajaran  = mysqli_real_escape_string($db_connect, trim($data[4]));
-        // $v_nip_wali_kelas = mysqli_real_escape_string($db_connect, trim($data[6]));
+        $v_nis              = (string) trim($data[0]);
+        $v_nama_siswa       = (string) trim($data[1]);
+        $v_alamat           = (string) trim($data[2]);
+        $v_kelas            = (string) trim($data[3]);
+        $v_tahun_pelajaran  = (string) trim($data[4]);
 
 
         $v_status_valid_ext = "T";
@@ -81,23 +82,23 @@ try {
         $v_keterangan_temp  = "";
 
         $query_count        = "SELECT COUNT(1) CNT_ROW FROM tb_siswa A 
-                                WHERE 1=1 AND UPPER(NIS) = UPPER('$v_nis') AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran')"; // AND UPPER(SEMESTER) = UPPER(trim('$data[6]'))
-        $db_ext             = mysqli_query($db_connect,$query_count);
+                                WHERE 1=1 AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ?"; $query_count_params = [$v_nis, $v_kelas, $v_tahun_pelajaran]; // AND SEMESTER = trim('$data[6]')
+        $db_ext             = db_query($db_connect, $query_count, $query_count_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_exist      = $data_count['CNT_ROW'];
         $v_status_valid_ext = ($v_total_exist > 0) ? "T" : "Y";
         $v_keterangan_ext   = ($v_total_exist > 0) ? "Data siswa sudah pernah direkam sebelumnya." : "";
 
-        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_siswa_temp A WHERE 1=1 AND UPPER(NIS) = UPPER('$v_nis') AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id')"; //AND UPPER(SEMESTER) = UPPER(trim('$data[6]')) 
-        $db_ext             = mysqli_query($db_connect,$query_count_temp);
+        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_siswa_temp A WHERE 1=1 AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND PETUGAS_REKAM = ?"; $query_count_temp_params = [$v_nis, $v_kelas, $v_tahun_pelajaran, $session_user_id]; //AND SEMESTER = trim('$data[6]') 
+        $db_ext             = db_query($db_connect, $query_count_temp, $query_count_temp_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_exist_temp = $data_count['CNT_ROW'];
         $v_status_valid_temp= ($v_total_exist_temp > 0) ? "T" : "Y";
         $v_keterangan_temp  = ($v_total_exist_temp > 0) ? "Data duplikat." : "";
 
         
-        $query_count_wali   = "SELECT COUNT(1) CNT_ROW FROM tb_wali_kelas A WHERE 1=1 AND UPPER(kelas) = UPPER('$v_kelas') AND tahun_pelajaran = '$v_tahun_pelajaran'";
-        $db_ext             = mysqli_query($db_connect,$query_count_wali);
+        $query_count_wali   = "SELECT COUNT(1) CNT_ROW FROM tb_wali_kelas A WHERE 1=1 AND kelas = ? AND tahun_pelajaran = ?"; $query_count_wali_params = [$v_kelas, $v_tahun_pelajaran];
+        $db_ext             = db_query($db_connect, $query_count_wali, $query_count_wali_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_cek_wali    = $data_count['CNT_ROW'];
         $v_status_valid_wali = ($v_total_cek_wali < 1) ? "T" : "Y";
@@ -131,19 +132,18 @@ try {
         
         if($v_nis != "" || $v_nama_siswa != "" || $v_alamat != "" || $v_kelas != "" || $v_tahun_pelajaran != ""){
             $query  = "INSERT INTO tb_siswa_temp (NIS, NAMA_SISWA, ALAMAT, KELAS, TAHUN_PELAJARAN, STATUS_VALID, KETERANGAN, TGL_REKAM, PETUGAS_REKAM) 
-                        VALUES ('$v_nis', '$v_nama_siswa', '$v_alamat', UPPER('$v_kelas'), '$v_tahun_pelajaran', '$v_status_valid', '$v_keterangan', NOW(), '$session_user_id')";
-            $db_ext = mysqli_query($db_connect,$query);
+                        VALUES (?, ?, ?, UPPER(?), ?, ?, ?, NOW(), ?)"; $query_params = [$v_nis, $v_nama_siswa, $v_alamat, $v_kelas, $v_tahun_pelajaran, $v_status_valid, $v_keterangan, $session_user_id];
+            $db_ext = db_query($db_connect, $query, $query_params);
         }
         
     }
 
     $query_list     = "SELECT DISTINCT A.NIS, A.NAMA_SISWA, A.ALAMAT, A.KELAS, A.TAHUN_PELAJARAN, A.STATUS_VALID, A.KETERANGAN FROM tb_siswa_temp A 
-                            WHERE 1=1 AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id')
-                            ORDER BY A.NIS, A.TAHUN_PELAJARAN DESC, A.TGL_REKAM DESC"; //A.SEMESTER,
-    $db_ext         = mysqli_query($db_connect,$query_list);
+                            WHERE 1=1 AND PETUGAS_REKAM = ?
+                            ORDER BY A.NIS, A.TAHUN_PELAJARAN DESC, A.TGL_REKAM DESC"; $query_list_params = [$session_user_id]; //A.SEMESTER,
+    $db_ext         = db_query($db_connect, $query_list, $query_list_params);
 
     if(mysqli_num_rows($db_ext) > 0){
-        // $data                       = mysqli_fetch_array($db_ext);
         while ($data = mysqli_fetch_array($db_ext)) 
         {
             $jdata[] = $data;
@@ -153,7 +153,8 @@ try {
         } else {
             $response['msg'] = "Berhasil upload " . count($rows) . " data.";
         }
-        $response['isSuccessful']   = true;
+        $response['isSuccessful'] = true;
+        $response['ret'] = "1";
         $response['data']           = $jdata;
     }
 

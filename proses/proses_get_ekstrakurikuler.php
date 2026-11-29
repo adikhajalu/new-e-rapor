@@ -1,18 +1,17 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KESISWAAN');
 
-$v_tahun_pelajaran  = $_POST['tahunAjaran'];
-$v_semester         = $_POST['semester'];
-$v_filter           = " AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester')";
+$v_tahun_pelajaran  = ($_POST['tahunAjaran'] ?? '');
+$v_semester         = ($_POST['semester'] ?? '');
+$v_filter           = " AND TAHUN_PELAJARAN = ? AND SEMESTER = ?"; $v_filter_params = [$v_tahun_pelajaran, $v_semester];
 
 $query_list     = "SELECT A.* FROM tb_ekstrakurikuler A 
-                    WHERE 1=1 $v_filter ";    
-                //    var_dump($query_list);die; 
-$db_ext         = mysqli_query($db_connect,$query_list);
+                    WHERE 1=1 $v_filter "; $query_list_params = [...$v_filter_params];    
+$db_ext         = db_query($db_connect, $query_list, $query_list_params);
 
 if(mysqli_num_rows($db_ext) > 0){
-    // $data                       = mysqli_fetch_array($db_ext);
     while ($data = mysqli_fetch_array($db_ext)) 
     {
         $jdata[] = $data;

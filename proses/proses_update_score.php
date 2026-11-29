@@ -1,20 +1,23 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('GURU');
 
-$v_id_mapel         = mysqli_real_escape_string($db_connect, $_POST['idMapel']);
-$v_nis              = mysqli_real_escape_string($db_connect, $_POST['nis']);
-$v_kelas            = mysqli_real_escape_string($db_connect, $_POST['kelas']);
-$v_tahun_pelajaran  = mysqli_real_escape_string($db_connect, $_POST['tahunAjaran']);
-$v_semester         = mysqli_real_escape_string($db_connect, $_POST['semester']);
-$v_nilai_akhir      = mysqli_real_escape_string($db_connect, $_POST['nilaiAkhir']);
-$v_cp_plus          = mysqli_real_escape_string($db_connect, $_POST['cpPlus']);
-$v_cp_min           = mysqli_real_escape_string($db_connect, $_POST['cpMin']);
-$v_filter           = " AND ID_MAPEL = '$v_id_mapel' AND UPPER(NIS) = UPPER('$v_nis') AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester') ";
+$v_id_mapel         = (string) ($_POST['idMapel'] ?? '');
+$v_nis              = (string) ($_POST['nis'] ?? '');
+$v_kelas            = (string) ($_POST['kelas'] ?? '');
+$v_tahun_pelajaran  = (string) ($_POST['tahunAjaran'] ?? '');
+$v_semester         = (string) ($_POST['semester'] ?? '');
+$v_nilai_akhir      = (string) ($_POST['nilaiAkhir'] ?? '');
+$v_cp_plus          = (string) ($_POST['cpPlus'] ?? '');
+$v_cp_min           = (string) ($_POST['cpMin'] ?? '');
+require_nilai_mapel_access($db_connect, $v_id_mapel, $v_kelas, $v_tahun_pelajaran, $v_semester);
+require_jadwal_penilaian($db_connect, $v_tahun_pelajaran, $v_semester);
+$v_filter           = " AND ID_MAPEL = ? AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? "; $v_filter_params = [$v_id_mapel, $v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester];
 
-$query              = "UPDATE tb_penilaian SET NILAI_AKHIR = '$v_nilai_akhir', CP_PLUS = '$v_cp_plus', CP_MIN = '$v_cp_min', TGL_UBAH = NOW(), PETUGAS_UBAH = '$session_user_id' 
-                        WHERE 1=1 $v_filter ";
-$db_ext             = mysqli_query($db_connect,$query);
+$query              = "UPDATE tb_penilaian SET NILAI_AKHIR = ?, CP_PLUS = ?, CP_MIN = ?, TGL_UBAH = NOW(), PETUGAS_UBAH = ? 
+                        WHERE 1=1 $v_filter "; $query_params = [$v_nilai_akhir, $v_cp_plus, $v_cp_min, $session_user_id, ...$v_filter_params];
+$db_ext             = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {

@@ -1,0 +1,4 @@
+# Jangan sajikan file dokumentasi, skema, dan konfigurasi dependency lewat web.
+<FilesMatch "\.(md|sql|lock|json)$">
+    Require all denied
+</FilesMatch>

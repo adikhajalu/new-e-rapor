@@ -1,12 +1,12 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
-$v_id_ekstrakurikuler   = $_POST['idEkstrakurikuler'];
-$v_tahun_pelajaran      = $_POST['tahunAjaran'];
-// $v_semester             = $_POST['semester'];
-$query                  = "DELETE FROM tb_ekstrakurikuler WHERE ID_EKSTRAKURIKULER = '$v_id_ekstrakurikuler' AND TAHUN_PELAJARAN = '$v_tahun_pelajaran' ";// AND SEMESTER = '$v_semester'
-$db_ext                 = mysqli_query($db_connect,$query);
+$v_id_ekstrakurikuler   = ($_POST['idEkstrakurikuler'] ?? '');
+$v_tahun_pelajaran      = ($_POST['tahunAjaran'] ?? '');
+$query                  = "DELETE FROM tb_ekstrakurikuler WHERE ID_EKSTRAKURIKULER = ? AND TAHUN_PELAJARAN = ? "; $query_params = [$v_id_ekstrakurikuler, $v_tahun_pelajaran];// AND SEMESTER = '$v_semester'
+$db_ext                 = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {

@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -254,7 +255,7 @@
                 if(data.isSuccessful){
                     var options = '<option value="">-- Pilih Mata Pelajaran --</option>';
                     data.data.forEach(function(row){
-                        options += `<option value="${row.ID_MAPEL}#${row.NAMA_MAPEL}">${row.NAMA_MAPEL}</option>`;
+                        options += `<option value="${escapeHtml(row.ID_MAPEL)}#${escapeHtml(row.NAMA_MAPEL)}">${escapeHtml(row.NAMA_MAPEL)}</option>`;
                     });
                     $("#select-mata-pelajaran").html(options);
                     $("#select-mata-pelajaran").prop("disabled", false);
@@ -294,7 +295,7 @@
               if(data.isSuccessful){
                   var options = '<option value="">-- Pilih Guru --</option>';
                   data.data.forEach(function(row){
-                      options += `<option value="${row.NIP}">${row.NIP} - ${row.NAMA}</option>`;
+                      options += `<option value="${escapeHtml(row.NIP)}">${escapeHtml(row.NIP)} - ${escapeHtml(row.NAMA)}</option>`;
                   });
                   $("#select-guru").html(options).trigger('change');;
               } else {

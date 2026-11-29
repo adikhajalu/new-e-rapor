@@ -1,6 +1,7 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
 // helper untuk mengkategorikan error berdasarkan kode
 function getErrorCategory($errorCode, $errorMsg) {
@@ -14,33 +15,33 @@ function getErrorCategory($errorCode, $errorMsg) {
         case 1054:
             return "Kolom tidak ditemukan di database.";
         default:
-            return "Error: " . $errorMsg;
+            error_log($errorMsg); // detail hanya di log server
+            return "Gagal memproses data, silakan coba beberapa saat lagi.";
     }
 }
 
-$v_id_mapel                 = mysqli_real_escape_string($db_connect, $_POST['idMapel']);
-$v_nama_mapel               = mysqli_real_escape_string($db_connect, $_POST['namaMapel']);
-$v_tahun_pelajaran          = mysqli_real_escape_string($db_connect, $_POST['tahunAjaran']);
-$v_id_kategori_mapel        = mysqli_real_escape_string($db_connect, $_POST['idKategoriMapel']);
-$v_id_sub_kategori_mapel    = mysqli_real_escape_string($db_connect, $_POST['idSubKategoriMapel']);
-$v_id_sub_kategori_mapel    = empty($v_id_sub_kategori_mapel) ? "NULL" : "'$v_id_sub_kategori_mapel'";
-// $v_semester         = mysqli_real_escape_string($db_connect, $_POST['semester']);
-$v_keterangan               = mysqli_real_escape_string($db_connect, $_POST['keterangan']);
+$v_id_mapel                 = (string) ($_POST['idMapel'] ?? '');
+$v_nama_mapel               = (string) ($_POST['namaMapel'] ?? '');
+$v_tahun_pelajaran          = (string) ($_POST['tahunAjaran'] ?? '');
+$v_id_kategori_mapel        = (string) ($_POST['idKategoriMapel'] ?? '');
+$v_id_sub_kategori_mapel    = (string) ($_POST['idSubKategoriMapel'] ?? '');
+$v_id_sub_kategori_mapel    = empty($v_id_sub_kategori_mapel) ? null : $v_id_sub_kategori_mapel; // null -> NULL via prepared statement
+$v_keterangan               = (string) ($_POST['keterangan'] ?? '');
 
-$v_filter               = " AND UPPER(ID_MAPEL) = UPPER('$v_id_mapel') ";
+$v_filter               = " AND ID_MAPEL = ? "; $v_filter_params = [$v_id_mapel];
 
-$query          = "UPDATE tb_mapel SET  NAMA_MAPEL       = TRIM('$v_nama_mapel'),
-                                        TAHUN_PELAJARAN  = TRIM('$v_tahun_pelajaran'),
-                                        ID_KATEGORI_MAPEL = TRIM('$v_id_kategori_mapel'),
-                                        ID_SUB_KATEGORI_MAPEL = $v_id_sub_kategori_mapel,
-                                        KETERANGAN       = TRIM('$v_keterangan'),
+$query          = "UPDATE tb_mapel SET  NAMA_MAPEL       = TRIM(?),
+                                        TAHUN_PELAJARAN  = TRIM(?),
+                                        ID_KATEGORI_MAPEL = TRIM(?),
+                                        ID_SUB_KATEGORI_MAPEL = ?,
+                                        KETERANGAN       = TRIM(?),
                                         TGL_UBAH        = NOW(),
-                                        PETUGAS_UBAH    = '$session_user_id'
-                    WHERE 1=1 $v_filter "; //SEMESTER         = TRIM('$v_semester'),
+                                        PETUGAS_UBAH    = ?
+                    WHERE 1=1 $v_filter "; $query_params = [$v_nama_mapel, $v_tahun_pelajaran, $v_id_kategori_mapel, $v_id_sub_kategori_mapel, $v_keterangan, $session_user_id, ...$v_filter_params]; //SEMESTER         = TRIM('$v_semester'),
 
 try {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $db_ext = mysqli_query($db_connect, $query);
+    $db_ext = db_query($db_connect, $query, $query_params);
 
     $jsondata["isSuccessful"]   = true;
     $jsondata["ret"]            = "1";
@@ -53,8 +54,6 @@ try {
     echo json_encode($jsondata);
     exit();
 }
-
-
 
 
 ?>

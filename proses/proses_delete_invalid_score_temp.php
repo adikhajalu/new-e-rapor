@@ -1,9 +1,10 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('GURU');
 
-$query      = "DELETE FROM tb_penilaian_temp WHERE UPPER(petugas_rekam) = UPPER('$session_user_id') and status_valid = 'T' ";
-$db_ext     = mysqli_query($db_connect,$query);
+$query      = "DELETE FROM tb_penilaian_temp WHERE petugas_rekam = ? and status_valid = 'T' "; $query_params = [$session_user_id];
+$db_ext     = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {

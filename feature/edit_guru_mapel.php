@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KURIKULUM');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
   $datasent = isset($_GET['datasent']) ? $_GET['datasent'] : '-';
@@ -82,7 +83,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
     <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
     
@@ -126,7 +126,7 @@
 
   <script type="text/javascript">
     $(document).ready(function(){
-        var dataDecrypt = decryptJSON(decodeURIComponent('<?php echo $datasent; ?>'), '<?=$session_key?>');
+        var dataDecrypt = decryptJSON(decodeURIComponent(<?= json_encode($datasent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>), '<?=$session_key?>');
 
         loadGuru(dataDecrypt.nip);
         
@@ -203,7 +203,7 @@
               if(data.isSuccessful){
                   var options = '<option value="">-- Pilih Guru --</option>';
                   data.data.forEach(function(row){
-                      options += `<option value="${row.NIP}">${row.NIP} - ${row.NAMA}</option>`;
+                      options += `<option value="${escapeHtml(row.NIP)}">${escapeHtml(row.NIP)} - ${escapeHtml(row.NAMA)}</option>`;
                   });
                   $("#select-guru").html(options).trigger('change');
                   if(nip){

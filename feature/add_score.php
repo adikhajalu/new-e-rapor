@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('GURU');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
 ?>
@@ -208,7 +209,7 @@
 
         if(window.statusAdmin == 'T')
         {
-            $("#nip").val("<?=$session_user_id?>"+" - "+"<?=$session_nama?>");
+            $("#nip").val(<?= json_encode($session_user_id . ' - ' . $session_nama, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>);
         }
 
     });
@@ -306,7 +307,7 @@
                 if(data.isSuccessful){
                     var options = '<option value="">-- Pilih Kelas --</option>';
                     data.data.forEach(function(row){
-                        options += `<option value="${row.KELAS}">${row.KELAS}</option>`;
+                        options += `<option value="${escapeHtml(row.KELAS)}">${escapeHtml(row.KELAS)}</option>`;
                     });
                     $("#select-kelas").html(options);
                 } else {
@@ -335,7 +336,7 @@
                 if(data.isSuccessful){
                     var options = '<option value="">-- Pilih Mata Pelajaran --</option>';
                     data.data.forEach(function(row){
-                        options += `<option value="${row.ID_MAPEL}#${row.NAMA_MAPEL}#${row.NIP}#${row.NAMA_GURU}">${row.NAMA_MAPEL}</option>`;
+                        options += `<option value="${escapeHtml(row.ID_MAPEL)}#${escapeHtml(row.NAMA_MAPEL)}#${escapeHtml(row.NIP)}#${escapeHtml(row.NAMA_GURU)}">${escapeHtml(row.NAMA_MAPEL)}</option>`;
                     });
                     $("#select-mata-pelajaran").html(options);
                 } else {
@@ -384,7 +385,7 @@
                 if(data.isSuccessful){
                     var options = '<option value="">-- Pilih Siswa --</option>';
                     data.data.forEach(function(row){
-                        options += `<option value="${row.NIS}#${row.NAMA_SISWA}">${row.NIS} - ${row.NAMA_SISWA}</option>`;
+                        options += `<option value="${escapeHtml(row.NIS)}#${escapeHtml(row.NAMA_SISWA)}">${escapeHtml(row.NIS)} - ${escapeHtml(row.NAMA_SISWA)}</option>`;
                     });
                     $("#select-siswa").html(options).trigger('change');;
                 } else {  

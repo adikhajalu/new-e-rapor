@@ -1,11 +1,12 @@
 <?php
 include '../includes/session.php';
+require_role('KESISWAAN');
 require '../vendor/autoload.php';
 include '../koneksi/koneksi.php';
-$v_tahun_pelajaran      = $_GET['tahunAjaran'];
-$v_semester             = $_GET['semester'];
-$v_kelas                = $_GET['kelas'];
-$v_filter               = " AND A.KELAS = TRIM(UPPER('$v_kelas')) AND A.TAHUN_PELAJARAN = '$v_tahun_pelajaran' AND A.SEMESTER = TRIM(UPPER('$v_semester')) ";
+$v_tahun_pelajaran      = ($_GET['tahunAjaran'] ?? '');
+$v_semester             = ($_GET['semester'] ?? '');
+$v_kelas                = ($_GET['kelas'] ?? '');
+$v_filter               = " AND A.KELAS = TRIM(UPPER(?)) AND A.TAHUN_PELAJARAN = ? AND A.SEMESTER = TRIM(UPPER(?)) "; $v_filter_params = [$v_kelas, $v_tahun_pelajaran, $v_semester];
 
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
@@ -83,18 +84,18 @@ $query_list = "SELECT A.* FROM tb_siswa A WHERE 1=1 $v_filter
                         AND TRIM(UPPER(A.TAHUN_PELAJARAN)) = TRIM(UPPER(B.TAHUN_PELAJARAN)) 
                         AND TRIM(UPPER(A.SEMESTER)) = TRIM(UPPER(B.SEMESTER))
                     )
-                ORDER BY A.NAMA_SISWA ASC";  
-$db_ext     = mysqli_query($db_connect,$query_list);
+                ORDER BY A.NAMA_SISWA ASC"; $query_list_params = [...$v_filter_params];  
+$db_ext     = db_query($db_connect, $query_list, $query_list_params);
 
 $rownum = 3; // Mulai dari baris ke-3 untuk data siswa
 if(mysqli_num_rows($db_ext) > 0){
     while ($data = mysqli_fetch_array($db_ext)) 
     {
-        $sheet->setCellValue('A'.$rownum, $data['TAHUN_PELAJARAN']);
-        $sheet->setCellValue('B'.$rownum, $data['SEMESTER']);
-        $sheet->setCellValue('C'.$rownum, $data['KELAS']);
-        $sheet->setCellValue('D'.$rownum, $data['NIS']);
-        $sheet->setCellValue('E'.$rownum, $data['NAMA_SISWA']);
+        $sheet->setCellValueExplicit('A'.$rownum, (string) $data['TAHUN_PELAJARAN'], DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit('B'.$rownum, (string) $data['SEMESTER'], DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit('C'.$rownum, (string) $data['KELAS'], DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit('D'.$rownum, (string) $data['NIS'], DataType::TYPE_STRING);
+        $sheet->setCellValueExplicit('E'.$rownum, (string) $data['NAMA_SISWA'], DataType::TYPE_STRING);
         $sheet->setCellValue('F'.$rownum, 0, DataType::TYPE_NUMERIC);
         $sheet->setCellValue('G'.$rownum, 0, DataType::TYPE_NUMERIC); 
         $sheet->setCellValue('H'.$rownum, 0, DataType::TYPE_NUMERIC); 

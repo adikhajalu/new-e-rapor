@@ -1,12 +1,14 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 require '../vendor/autoload.php';
 
 use PhpOffice\PhpSpreadsheet\IOFactory;
 
 $response = [
     "isSuccessful" => false,
+    "ret" => "-1",
     "msg" => "",
     "data" => []
 ];
@@ -62,8 +64,8 @@ try {
             ];
         }
         
-        $v_nama_mapel       = mysqli_real_escape_string($db_connect, trim($data[0]));
-        $v_tahun_pelajaran  = mysqli_real_escape_string($db_connect, trim($data[3]));
+        $v_nama_mapel       = (string) trim($data[0]);
+        $v_tahun_pelajaran  = (string) trim($data[3]);
 
         $v_status_valid_ext = "T";
         $v_keterangan_ext   = "";
@@ -71,15 +73,15 @@ try {
         $v_keterangan_temp  = "";
 
         $query_count        = "SELECT COUNT(1) CNT_ROW FROM tb_mapel A 
-                                WHERE 1=1 AND UPPER(NAMA_MAPEL) = UPPER('$v_nama_mapel') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') "; // AND UPPER(SEMESTER) = UPPER(trim('$data[4]'))
-        $db_ext             = mysqli_query($db_connect,$query_count);
+                                WHERE 1=1 AND NAMA_MAPEL = ? AND TAHUN_PELAJARAN = ? "; $query_count_params = [$v_nama_mapel, $v_tahun_pelajaran]; // AND SEMESTER = trim('$data[4]')
+        $db_ext             = db_query($db_connect, $query_count, $query_count_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_exist      = $data_count['CNT_ROW'];
         $v_status_valid_ext = ($v_total_exist > 0) ? "T" : "Y";
         $v_keterangan_ext   = ($v_total_exist > 0) ? "Data Mata Pelajaran sudah pernah direkam sebelumnya." : "";
 
-        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_mapel_temp A WHERE 1=1 AND UPPER(NAMA_MAPEL) = UPPER('$v_nama_mapel') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id')"; // AND UPPER(SEMESTER) = UPPER(trim('$data[4]')) 
-        $db_ext             = mysqli_query($db_connect,$query_count_temp);
+        $query_count_temp   = "SELECT COUNT(1) CNT_ROW FROM tb_mapel_temp A WHERE 1=1 AND NAMA_MAPEL = ? AND TAHUN_PELAJARAN = ? AND PETUGAS_REKAM = ?"; $query_count_temp_params = [$v_nama_mapel, $v_tahun_pelajaran, $session_user_id]; // AND SEMESTER = trim('$data[4]') 
+        $db_ext             = db_query($db_connect, $query_count_temp, $query_count_temp_params);
         $data_count         = mysqli_fetch_array($db_ext);
         $v_total_exist_temp = $data_count['CNT_ROW'];
         $v_status_valid_temp= ($v_total_exist_temp > 0) ? "T" : "Y";
@@ -127,13 +129,13 @@ try {
             $id_sub_kategori        = $id_sub_kategori_split[0];
         }
         
-        $id_kategori        = mysqli_real_escape_string($db_connect, trim($id_kategori));
-        $id_sub_kategori    = mysqli_real_escape_string($db_connect, trim($id_sub_kategori));
+        $id_kategori        = (string) trim($id_kategori);
+        $id_sub_kategori    = (string) trim($id_sub_kategori);
 
         if(($id_kategori != "" && $id_kategori != "--Pilih Kategori--") && ($id_sub_kategori != "" && $id_sub_kategori != "--Pilih Sub Kategori--")){
             $query_count        = "SELECT COUNT(1) CNT_ROW FROM tb_sub_kategori_mapel A 
-                                    WHERE 1=1 AND A.ID_SUB_KATEGORI_MAPEL = '$id_sub_kategori' AND A.id_kategori_mapel = '$id_kategori' "; 
-            $db_ext             = mysqli_query($db_connect,$query_count);
+                                    WHERE 1=1 AND A.ID_SUB_KATEGORI_MAPEL = ? AND A.id_kategori_mapel = ? "; $query_count_params = [$id_sub_kategori, $id_kategori]; 
+            $db_ext             = db_query($db_connect, $query_count, $query_count_params);
             $data_count         = mysqli_fetch_array($db_ext);
             $v_total_exist      = $data_count['CNT_ROW'];
             $v_status_valid_ctg = ($v_total_exist > 0) ? "Y" : "T";
@@ -147,9 +149,9 @@ try {
 
         if(trim($data[0]) != "" || trim($data[1]) != "" || trim($data[2]) != "" || trim($data[3]) != ""){
             $query  = "INSERT INTO tb_mapel_temp (NAMA_MAPEL, ID_KATEGORI_MAPEL, ID_SUB_KATEGORI_MAPEL, TAHUN_PELAJARAN, STATUS_VALID, KETERANGAN, TGL_REKAM, PETUGAS_REKAM) 
-                        VALUES ('$v_nama_mapel', UPPER('$id_kategori'), UPPER('$id_sub_kategori'), '$v_tahun_pelajaran','$v_status_valid', '$v_keterangan', NOW(), '$session_user_id') "; //, 'trim('$data[4]')'
+                        VALUES (?, UPPER(?), UPPER(?), ?,?, ?, NOW(), ?) "; $query_params = [$v_nama_mapel, $id_kategori, $id_sub_kategori, $v_tahun_pelajaran, $v_status_valid, $v_keterangan, $session_user_id]; //, 'trim('$data[4]')'
             
-            $db_ext = mysqli_query($db_connect,$query);
+            $db_ext = db_query($db_connect, $query, $query_params);
         }
         
     }
@@ -158,9 +160,9 @@ try {
                             (SELECT B.NAMA_KATEGORI_MAPEL FROM tb_kategori_mapel B WHERE B.ID_KATEGORI_MAPEL = A.ID_KATEGORI_MAPEL) NAMA_KATEGORI,
                             NVL((SELECT B.NAMA_SUB_KATEGORI_MAPEL FROM tb_sub_kategori_mapel B WHERE B.ID_SUB_KATEGORI_MAPEL = A.ID_SUB_KATEGORI_MAPEL),'-') NAMA_SUB_KATEGORI 
                              FROM tb_mapel_temp A 
-                            WHERE 1=1 AND UPPER(PETUGAS_REKAM) = UPPER('$session_user_id')
-                            ORDER BY A.ID_KATEGORI_MAPEL, A.NAMA_MAPEL, A.TAHUN_PELAJARAN DESC, A.TGL_REKAM DESC"; // A.SEMESTER,
-    $db_ext         = mysqli_query($db_connect,$query_list);
+                            WHERE 1=1 AND PETUGAS_REKAM = ?
+                            ORDER BY A.ID_KATEGORI_MAPEL, A.NAMA_MAPEL, A.TAHUN_PELAJARAN DESC, A.TGL_REKAM DESC"; $query_list_params = [$session_user_id]; // A.SEMESTER,
+    $db_ext         = db_query($db_connect, $query_list, $query_list_params);
 
     if(mysqli_num_rows($db_ext) > 0){
         while ($data = mysqli_fetch_array($db_ext)) 
@@ -174,6 +176,7 @@ try {
         $response['msg'] = "Data tidak ditemukan di file.";
     } else {
         $response['isSuccessful'] = true;
+        $response['ret'] = "1";
         $response['data'] = $jdata;
     }
 } catch (Exception $e) {

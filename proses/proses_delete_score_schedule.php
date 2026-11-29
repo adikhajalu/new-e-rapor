@@ -1,6 +1,7 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
 // Function untuk kategorikan error message
 function getErrorCategory($errorCode, $errorMsg) 
@@ -12,21 +13,22 @@ function getErrorCategory($errorCode, $errorMsg)
         case 1305:
             return "Database error: Procedure tidak ditemukan.";
         default:
-            return "Error: " . $errorMsg;
+            error_log($errorMsg); // detail hanya di log server
+            return "Gagal memproses data, silakan coba beberapa saat lagi.";
     }
 }
 
-$v_tahun_pelajaran  = $_POST['tahunPelajaran'];
-$v_semester         = $_POST['semester'];
-$v_no_urut          = $_POST['noUrut'];
+$v_tahun_pelajaran  = ($_POST['tahunPelajaran'] ?? '');
+$v_semester         = ($_POST['semester'] ?? '');
+$v_no_urut          = ($_POST['noUrut'] ?? '');
 
-$query      = "DELETE FROM tb_jadwal_penilaian WHERE TAHUN_PELAJARAN = '$v_tahun_pelajaran' AND SEMESTER = '$v_semester' AND NO_URUT = '$v_no_urut' ";
+$query      = "DELETE FROM tb_jadwal_penilaian WHERE TAHUN_PELAJARAN = ? AND SEMESTER = ? AND NO_URUT = ? "; $query_params = [$v_tahun_pelajaran, $v_semester, $v_no_urut];
 $jsondata   = [];
 
 try 
 {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-    $db_ext = mysqli_query($db_connect, $query);
+    $db_ext = db_query($db_connect, $query, $query_params);
 
     $jsondata["isSuccessful"] = true;
     $jsondata["ret"] = "1";

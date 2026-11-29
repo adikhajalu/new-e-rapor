@@ -1,5 +1,6 @@
 <?php
   include_once '../includes/session.php';
+  require_role('KESISWAAN');
   include_once '../includes/sidebar_menu.php';
   include_once '../includes/header.php';
   $datasent = isset($_GET['datasent']) ? $_GET['datasent'] : '-';
@@ -94,7 +95,6 @@
     <script src="../assets/js/component.js"></script>
     <script src="../assets/js/theme.js"></script>
     <script src="../assets/js/script.js"></script>
-    <script src="../assets/js/secure-encrypt.js"></script>
     <div class="floting-button fixed bottom-[50px] right-[30px] z-[1030]">
     </div>
 
@@ -135,7 +135,7 @@
 
   <script type="text/javascript">
     $(document).ready(function(){
-        var dataDecrypt = decryptJSON(decodeURIComponent('<?php echo $datasent; ?>'), '<?=$session_key?>');
+        var dataDecrypt = decryptJSON(decodeURIComponent(<?= json_encode($datasent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>), '<?=$session_key?>');
         
         loadDataScore(dataDecrypt.idEkstrakurikuler,dataDecrypt.nis,dataDecrypt.kelas,dataDecrypt.semester,dataDecrypt.tahunAjaran);
 

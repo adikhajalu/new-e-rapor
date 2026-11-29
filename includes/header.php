@@ -51,11 +51,11 @@
       </div>
     </li>
     <li class="dropdown pc-h-item header-user-profile">
-      <div style="display: flex; gap: 10px; width: max-content; border: 1px solid #ccc; padding: 10px; border-radius: 10px;" class="pc-head-link dropdown-toggle arrow-none me-0" data-pc-toggle="dropdown" role="button" aria-haspopup="false" data-pc-auto-close="outside" aria-expanded="false">
+      <div class="er-user-chip pc-head-link dropdown-toggle arrow-none me-0" data-pc-toggle="dropdown" role="button" aria-haspopup="false" data-pc-auto-close="outside" aria-expanded="false">
         <a href="#">
           <i data-feather="user"></i>
         </a>
-        <h6><?=$session_nama;?></h6>
+        <h6><?= htmlspecialchars($session_nama) ?></h6>
       </div>
       <div class="dropdown-menu dropdown-user-profile dropdown-menu-end pc-h-dropdown p-2 overflow-hidden">
         <div class="dropdown-header flex items-center justify-between py-4 px-5 bg-primary-500">
@@ -64,9 +64,9 @@
               <img src="<?= $img_profile; ?>" alt="user-image" class="w-10 rounded-full" />
             </div>
             <div class="grow ms-3">
-              <h6 class="mb-1 text-white"><?=$session_nama;?></h6>
-              <span class="text-white"><?=$session_user_id;?></span><br>
-              <span class="text-white"><?=$session_posisi_jabatan;?></span>
+              <h6 class="mb-1 text-white"><?= htmlspecialchars($session_nama) ?></h6>
+              <span class="text-white"><?= htmlspecialchars($session_user_id) ?></span><br>
+              <span class="text-white"><?= htmlspecialchars($session_posisi_jabatan) ?></span>
             </div>
           </div>
         </div>
@@ -101,7 +101,7 @@
 <script type="text/javascript">
   $(document).ready(function(){
     $("#change-pwd").click(function(e){
-      window.location.href = "../feature/ubah_password?datasent=" + encodeURIComponent(encryptJSON({nip: '<?=$session_user_id?>'}, '<?=$session_key?>'));  
+      window.location.href = "../feature/ubah_password?datasent=" + encodeURIComponent(encryptJSON({nip: <?= json_encode($session_user_id, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>}, '<?=$session_key?>'));  
     });
     $("#btn-logout").click(function(){
         $.ajax({
@@ -123,15 +123,17 @@
   });
 
   
+  // Ikon aksi kini berupa ikon font (.er-act) yang mengikuti warna tema lewat CSS,
+  // jadi penukaran gambar terang/gelap hanya berlaku untuk sisa ikon <img> lama (jika ada).
   function icon_color_change(theme)
   {
     if(theme == 'light')
     {
-      $("[id^='icon-act-edit']").attr({src: '../assets/images/edit-orange.png',width:'30px'});
-      $("[id^='icon-act-delete']").attr({src: '../assets/images/delete-red.png',width:'30px'});
+      $("img[id^='icon-act-edit']").attr({src: '../assets/images/edit-orange.png',width:'30px'});
+      $("img[id^='icon-act-delete']").attr({src: '../assets/images/delete-red.png',width:'30px'});
     } else {
-      $("[id^='icon-act-edit']").attr({src: '../assets/images/edit-white.png',width:'30px'});
-      $("[id^='icon-act-delete']").attr({src: '../assets/images/delete-white.png',width:'30px'});
+      $("img[id^='icon-act-edit']").attr({src: '../assets/images/edit-white.png',width:'30px'});
+      $("img[id^='icon-act-delete']").attr({src: '../assets/images/delete-white.png',width:'30px'});
     }
   }
 

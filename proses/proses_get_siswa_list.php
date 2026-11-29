@@ -1,84 +1,83 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KURIKULUM');
 
-$v_search_type              = $_POST['searchType'];
-$v_search_val               = mysqli_real_escape_string($db_connect,$_POST['searchVal']);
-$v_search_tahun_pelajaran   = mysqli_real_escape_string($db_connect,$_POST['searchTahunAjaran']);
-$v_page                     = (int)$_POST['page'];
-$v_jml_per_page             = (int)$_POST['jmlPerPage'];
-$v_filter_tahun_pelajaran   = "";
+$v_search_type              = ($_POST['searchType'] ?? '');
+$v_search_val               = (string) ($_POST['searchVal'] ?? '');
+$v_search_tahun_pelajaran   = (string) ($_POST['searchTahunAjaran'] ?? '');
+$v_page                     = max(1, (int) ($_POST['page'] ?? 1));
+$v_jml_per_page             = max(1, (int) ($_POST['jmlPerPage'] ?? 10));
+$v_filter_tahun_pelajaran   = ""; $v_filter_tahun_pelajaran_params = [];
 
 if($v_search_type == "" || $v_search_val == ""){
-    $v_filter = "";
+    $v_filter = ""; $v_filter_params = [];
 } else {
     if($v_search_type == "NIS"){
-        $v_filter = " AND UPPER(NIS) = UPPER('$v_search_val') ";
+        $v_filter = " AND NIS = ? "; $v_filter_params = [$v_search_val];
     } else if($v_search_type == "NAMA_SISWA"){
-        $v_filter = " AND UPPER(NAMA_SISWA) like UPPER('%$v_search_val%') ";
+        $v_filter = " AND NAMA_SISWA like CONCAT('%', ?, '%') "; $v_filter_params = [$v_search_val];
     } else if($v_search_type == "KELAS"){
-        $v_filter = " AND UPPER(KELAS) = UPPER('$v_search_val') ";
+        $v_filter = " AND KELAS = ? "; $v_filter_params = [$v_search_val];
     } else if($v_search_type == "NAMA_WALI_KELAS"){
-        $v_filter = " AND UPPER(NAMA_WALI_KELAS) = UPPER('$v_search_val') ";
+        $v_filter = " AND NAMA_WALI_KELAS = ? "; $v_filter_params = [$v_search_val];
     } else if($v_search_type == "NIP_WALI_KELAS"){
-        $v_filter = " AND UPPER(NIP_WALI_KELAS) = UPPER('$v_search_val') ";
+        $v_filter = " AND NIP_WALI_KELAS = ? "; $v_filter_params = [$v_search_val];
     } else {
-        $v_filter = "";
+        $v_filter = ""; $v_filter_params = [];
     }
 }
 
 
 if($v_search_tahun_pelajaran != ""){
-    $v_filter_tahun_pelajaran = " AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_search_tahun_pelajaran') ";
+    $v_filter_tahun_pelajaran = " AND TAHUN_PELAJARAN = ? "; $v_filter_tahun_pelajaran_params = [$v_search_tahun_pelajaran];
 }
 
 
 $query_count    = "SELECT COUNT(1) CNT_ROW FROM(
                         SELECT
                             A.*, 
-                            (SELECT (SELECT WW.NAMA FROM tb_user WW WHERE WW.NIP = W.NIP) FROM tb_wali_kelas W WHERE W.KELAS = A.KELAS AND W.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN LIMIT 1) NAMA_WALI_KELAS, 
-                            (SELECT W.NIP FROM tb_wali_kelas W WHERE W.KELAS = A.KELAS AND W.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN LIMIT 1) NIP_WALI_KELAS
+                            WU.NAMA AS NAMA_WALI_KELAS, 
+                            W.NIP AS NIP_WALI_KELAS
                             FROM 
                             (
                                     SELECT DISTINCT X.NIS, X.NAMA_SISWA, X.KELAS, X.TAHUN_PELAJARAN, X.TGL_REKAM 
                                     FROM tb_siswa X WHERE 1=1
-                                    ORDER BY X.TAHUN_PELAJARAN DESC, X.KELAS, X.NIS, X.TGL_REKAM DESC
-                            ) A 
-                    ) B WHERE 1=1 $v_filter $v_filter_tahun_pelajaran";
-$db_ext         = mysqli_query($db_connect,$query_count);
+                            ) A
+                                    LEFT JOIN tb_wali_kelas W ON W.KELAS = A.KELAS AND W.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN
+                                    LEFT JOIN tb_user WU ON WU.NIP = W.NIP 
+                    ) B WHERE 1=1 $v_filter $v_filter_tahun_pelajaran"; $query_count_params = [...$v_filter_params, ...$v_filter_tahun_pelajaran_params];
+$db_ext         = db_query($db_connect, $query_count, $query_count_params);
 $data_count     = mysqli_fetch_array($db_ext);
 $v_total_data   = $data_count['CNT_ROW'];
 $v_data_perpage = $v_jml_per_page;   // jumlah data per halaman
 $v_jml_page     = ceil($v_total_data / $v_data_perpage);
 $v_first_num    = ($v_page - 1) * $v_data_perpage + 1;
 $v_last_num     = $v_first_num + $v_data_perpage - 1;
-$v_page_filter  = " AND X.NOMOR BETWEEN $v_first_num AND $v_last_num ";
+$v_page_filter  = " AND X.NOMOR BETWEEN $v_first_num AND $v_last_num "; $v_page_filter_params = [];
 
-if($v_filter != ""){
-    $v_page_filter = "";
-}
+// Paginasi tetap aktif saat filter/pencarian dipakai (jml_page dihitung dari hasil filter).
 
 $query_list     = "SELECT X.* FROM(
-                        SELECT ROW_NUMBER() OVER (ORDER BY  B.TAHUN_PELAJARAN DESC, B.KELAS, B.NAMA_SISWA, B.TGL_REKAM DESC) AS NOMOR, 
+                        SELECT ROW_NUMBER() OVER (ORDER BY  B.TAHUN_PELAJARAN DESC, B.KELAS, B.NAMA_SISWA, B.TGL_REKAM DESC, B.NIS) AS NOMOR, 
                                 B.* FROM(
                                 SELECT
                                     A.*, 
-                                    (SELECT (SELECT WW.NAMA FROM tb_user WW WHERE WW.NIP = W.NIP) FROM tb_wali_kelas W WHERE W.KELAS = A.KELAS AND W.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN LIMIT 1) NAMA_WALI_KELAS, 
-                                    (SELECT W.NIP FROM tb_wali_kelas W WHERE W.KELAS = A.KELAS AND W.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN LIMIT 1) NIP_WALI_KELAS
+                                    WU.NAMA AS NAMA_WALI_KELAS, 
+                                    W.NIP AS NIP_WALI_KELAS
                                     FROM 
                                     (
                                             SELECT DISTINCT X.NIS, X.NAMA_SISWA, X.KELAS, X.TAHUN_PELAJARAN, X.TGL_REKAM 
                                             FROM tb_siswa X WHERE 1=1
-                                            ORDER BY X.TAHUN_PELAJARAN DESC, X.KELAS, X.NAMA_SISWA, X.TGL_REKAM DESC
-                                    ) A 
+                                    ) A
+                                    LEFT JOIN tb_wali_kelas W ON W.KELAS = A.KELAS AND W.TAHUN_PELAJARAN = A.TAHUN_PELAJARAN
+                                    LEFT JOIN tb_user WU ON WU.NIP = W.NIP 
                             ) B WHERE 1=1 $v_filter $v_filter_tahun_pelajaran
                         ) X
-                        WHERE 1=1 $v_page_filter ";    
-                //    var_dump($query_list);die; 
-$db_ext         = mysqli_query($db_connect,$query_list);
+                        WHERE 1=1 $v_page_filter ORDER BY X.NOMOR"; $query_list_params = [...$v_filter_params, ...$v_filter_tahun_pelajaran_params, ...$v_page_filter_params];    
+$db_ext         = db_query($db_connect, $query_list, $query_list_params);
 
 if(mysqli_num_rows($db_ext) > 0){
-    // $data                       = mysqli_fetch_array($db_ext);
     while ($data = mysqli_fetch_array($db_ext)) 
     {
         $jdata[] = $data;

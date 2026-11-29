@@ -1,22 +1,22 @@
 <?php
 include '../includes/session.php';
 include '../koneksi/koneksi.php';
+require_role('KESISWAAN');
 
-$v_nama_siswa           = mysqli_real_escape_string($db_connect, $_POST['namaSiswa']);
-$v_nis                  = mysqli_real_escape_string($db_connect, $_POST['nis']);
-$v_kelas                = mysqli_real_escape_string($db_connect, $_POST['kelas']);
-$v_tahun_pelajaran      = mysqli_real_escape_string($db_connect, $_POST['tahunAjaran']);
-$v_semester             = mysqli_real_escape_string($db_connect, $_POST['semester']);
-$v_kehadiran            = mysqli_real_escape_string($db_connect, $_POST['kehadiran']);
-$v_sakit                = mysqli_real_escape_string($db_connect, $_POST['sakit']);
-$v_izin                 = mysqli_real_escape_string($db_connect, $_POST['izin']);
-$v_tanpa_keterangan     = mysqli_real_escape_string($db_connect, $_POST['tanpaKeterangan']);
-$v_filter               = " AND NIS = '$v_nis' AND UPPER(KELAS) = UPPER('$v_kelas') AND UPPER(TAHUN_PELAJARAN) = UPPER('$v_tahun_pelajaran') AND UPPER(SEMESTER) = UPPER('$v_semester') ";
+$v_nama_siswa           = mysqli_real_escape_string($db_connect, ($_POST['namaSiswa'] ?? ''));
+$v_nis                  = (string) ($_POST['nis'] ?? '');
+$v_kelas                = (string) ($_POST['kelas'] ?? '');
+$v_tahun_pelajaran      = (string) ($_POST['tahunAjaran'] ?? '');
+$v_semester             = (string) ($_POST['semester'] ?? '');
+$v_kehadiran            = (int) ($_POST['kehadiran'] ?? 0);
+$v_sakit                = (int) ($_POST['sakit'] ?? 0);
+$v_izin                 = (int) ($_POST['izin'] ?? 0);
+$v_tanpa_keterangan     = (int) ($_POST['tanpaKeterangan'] ?? 0);
+$v_filter               = " AND NIS = ? AND KELAS = ? AND TAHUN_PELAJARAN = ? AND SEMESTER = ? "; $v_filter_params = [$v_nis, $v_kelas, $v_tahun_pelajaran, $v_semester];
 
-$query              = "UPDATE tb_absensi_siswa SET KEHADIRAN = $v_kehadiran, SAKIT = $v_sakit, IZIN = $v_izin, TANPA_KETERANGAN = $v_tanpa_keterangan, TGL_UBAH = NOW(), PETUGAS_UBAH = '$session_user_id' 
-                        WHERE 1=1 $v_filter ";
-                        // var_dump($query); die;
-$db_ext             = mysqli_query($db_connect,$query);
+$query              = "UPDATE tb_absensi_siswa SET KEHADIRAN = $v_kehadiran, SAKIT = $v_sakit, IZIN = $v_izin, TANPA_KETERANGAN = $v_tanpa_keterangan, TGL_UBAH = NOW(), PETUGAS_UBAH = ? 
+                        WHERE 1=1 $v_filter "; $query_params = [$session_user_id, ...$v_filter_params];
+$db_ext             = db_query($db_connect, $query, $query_params);
 
 if($db_ext == true)
 {
@@ -32,8 +32,6 @@ if($db_ext == true)
     echo json_encode($jsondata);
     exit();
 }
-
-
 
 
 ?>

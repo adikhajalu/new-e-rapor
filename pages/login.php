@@ -15,7 +15,7 @@
   <!-- [Head] start -->
 
   <head>
-    <title>Login | Datta Able Dashboard Template</title>
+    <title>Login | E-Rapor</title>
     <!-- [Meta] -->
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0, minimal-ui" />
@@ -46,6 +46,7 @@
 <link rel="stylesheet" href="../assets/fonts/material.css" />
 <!-- [Template CSS Files] -->
 <link rel="stylesheet" href="../assets/css/style.css" id="main-style-link" />
+<link rel="stylesheet" href="../assets/css/erapor-theme.css?v=6" />
 
   </head>
   <!-- [Head] end -->
@@ -168,6 +169,11 @@
               success: function(response){
                 var jdata = JSON.parse(response);
                 if(jdata.isSuccessful == true){
+                  if(jdata.data && jdata.data.wajibGantiPassword){
+                    alert("Anda masih menggunakan password default. Silakan ganti password terlebih dahulu.");
+                    window.location.href = "../feature/ubah_password";
+                    return;
+                  }
                   window.location.href = "../dashboard/";
                 } else {
                   alert("NIP atau Password salah.");
