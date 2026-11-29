@@ -7,6 +7,7 @@ $v_nis              = (string) trim(($_POST['nis'] ?? ''));
 $v_nama_siswa       = (string) trim(($_POST['namaSiswa'] ?? ''));
 $v_alamat           = (string) trim(($_POST['alamat'] ?? ''));
 $v_kelas            = (string) trim(($_POST['kelas'] ?? ''));
+require_kelas_format($v_kelas);
 $v_tahun_pelajaran  = (string) trim(($_POST['tahunAjaran'] ?? ''));
 $v_keterangan       = (string) trim(($_POST['keterangan'] ?? ''));
 

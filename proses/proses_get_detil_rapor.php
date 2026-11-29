@@ -189,7 +189,7 @@ $jsondata["data"]["siswa"] = $jdata_sis;
 // ---------- Kepala sekolah (hanya kolom yang diperlukan, TANPA password) ----------
 $jsondata["data"]["kepsek"] = db_fetch_all(
     $db_connect,
-    "SELECT B.NIP, B.NAMA, B.POSISI_JABATAN FROM tb_user B WHERE B.STATUS_KEPALA_SEKOLAH = 'Y'"
+    "SELECT B.NIP, B.NAMA, B.POSISI_JABATAN FROM tb_user B WHERE B.STATUS_KEPALA_SEKOLAH = 'Y' AND B.STATUS_AKTIF = 'Y' LIMIT 1"
 );
 
 // ---------- PKL ----------

@@ -3,6 +3,7 @@ include_once '../includes/session.php';
 require_role('KURIKULUM');
 require '../vendor/autoload.php';
 include '../koneksi/koneksi.php';
+require_once '../includes/excel_pilihan.php';
 
 $v_tahun_pelajaran  = ($_GET['tahunAjaran'] ?? '');
 $v_semester         = ($_GET['semester'] ?? '');
@@ -71,10 +72,10 @@ $query_kategori = "SELECT A.* FROM tb_mapel A WHERE A.TAHUN_PELAJARAN = ? AND A.
 $db_ext1 = db_query($db_connect, $query_kategori, $query_kategori_params);
 $listMapel = [];
 while ($row = mysqli_fetch_assoc($db_ext1)) {
-    $namaMapel = str_replace(', ', '，', $row['NAMA_MAPEL']);
-    $listMapel[] = $row['ID_MAPEL_SEMESTER'] . '#' . $namaMapel;
+    $listMapel[] = $row['ID_MAPEL_SEMESTER'] . '#' . $row['NAMA_MAPEL'];
 }
-$mapelStr = '"' . implode(',', $listMapel) . '"';
+// Daftar di sheet tersembunyi (bukan teks di rumus validasi yang dibatasi 255 karakter oleh Excel).
+$rangeMapel = excel_daftar_pilihan($spreadsheet, $listMapel, '-- Belum ada mapel --');
 
 // Isi baris kosong sesuai jumlah yang diminta
 $rownum = 3;
@@ -129,12 +130,7 @@ $sheet->getProtection()->setSheet(true); // Aktifkan protection pada sheet
 $sheet->getProtection()->setPassword('e-rapor'); // Opsional: set password untuk unlock
 
 // Data Validation untuk dropdown
-$validasiMapel = new \PhpOffice\PhpSpreadsheet\Cell\DataValidation();
-$validasiMapel->setType(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::TYPE_LIST);
-$validasiMapel->setErrorStyle(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::STYLE_STOP);
-$validasiMapel->setAllowBlank(true);
-$validasiMapel->setShowDropDown(true);
-$validasiMapel->setFormula1($mapelStr);
+$validasiMapel = excel_validasi_daftar($rangeMapel);
 
 // Terapkan dropdown ke setiap baris data
 for ($i = 3; $i < $v_jml + 3; $i++) {
@@ -145,6 +141,9 @@ for ($i = 3; $i < $v_jml + 3; $i++) {
 foreach (range('A', 'F') as $col) {
     $sheet->getColumnDimension($col)->setAutoSize(true);
 }
+
+// Sheet template harus yang aktif & pertama saat file dibuka/diupload.
+$spreadsheet->setActiveSheetIndex(0);
 
 // Download file
 header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');

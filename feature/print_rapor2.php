@@ -213,19 +213,28 @@ if (!defined('ERAPOR_PRINT_MASSAL')) {
                                                     FROM tb_penilaian B WHERE 1=1 $v_filter_siswa) X ORDER BY X.ID_KATEGORI_MAPEL ASC, X.ID_SUB_KATEGORI_MAPEL ASC"; $query_list_ktg_params = [...$v_filter_siswa_params]; 
 
                 $db_list_ktg            = db_query($db_connect, $query_list_ktg, $query_list_ktg_params);
+                // Penomoran (sama dengan print_rapor.php): nomor berlanjut dalam satu kelompok (A, B, ...) dan
+                // dimulai lagi dari 1 saat kelompok berganti. Mapel langsung & judul sub kategori sama-sama
+                // mendapat nomor; mapel di dalam sub kategori diberi huruf a, b, c.
                 $nomor_urut             = 0;
-                $reset_no_by_ktg        = '';
-                $reset_no_by_sub_ktg    = '';
+                $kategori_aktif         = null;
                 if(mysqli_num_rows($db_list_ktg) > 0){
-                    while ($data_list_ktg = mysqli_fetch_array($db_list_ktg)) 
+                    while ($data_list_ktg = mysqli_fetch_array($db_list_ktg))
                     {
+                        if ((string) $data_list_ktg['ID_KATEGORI_MAPEL'] === '') {
+                            continue; // mapel tanpa kelompok tidak dicetak (perilaku lama)
+                        }
 
-                        if($data_list_ktg['ID_KATEGORI_MAPEL'] != "" && $data_list_ktg['ID_SUB_KATEGORI_MAPEL'] == null) {
-                            
-
+                        // Kelompok baru: cetak judulnya (juga bila kelompok hanya berisi sub kategori) & mulai nomor dari 1.
+                        if ($data_list_ktg['ID_KATEGORI_MAPEL'] !== $kategori_aktif) {
+                            $kategori_aktif = $data_list_ktg['ID_KATEGORI_MAPEL'];
+                            $nomor_urut     = 0;
                             echo "<tr>
                                     <td class='urutan' colspan='4'><strong>. ".htmlspecialchars((string) $data_list_ktg['NAMA_KATEGORI_MAPEL'])."</strong></td>
                                   </tr>";
+                        }
+
+                        if($data_list_ktg['ID_SUB_KATEGORI_MAPEL'] == null) {
 
                             $v_kategori         = $data_list_ktg['ID_KATEGORI_MAPEL'];
                             $v_sub_kategori     = $data_list_ktg['ID_SUB_KATEGORI_MAPEL'];
@@ -243,15 +252,8 @@ if (!defined('ERAPOR_PRINT_MASSAL')) {
                             $db_ext_ketegori_non_sub             = db_query($db_connect, $q_ketegori_non_sub, $q_ketegori_non_sub_params);  
                                  
                             while ($data_ketegori_non_sub = mysqli_fetch_array($db_ext_ketegori_non_sub)) {
-                                $nomor_urut = $nomor_urut + 1;
-
-                                if($reset_no_by_ktg != $data_ketegori_non_sub['ID_KATEGORI_MAPEL']) {
-                                    $nomor_urut = 0+1;
-                                    $reset_no_by_ktg = $data_ketegori_non_sub['ID_KATEGORI_MAPEL'];
-                                }
-                                
                                 if($data_list_ktg['ID_KATEGORI_MAPEL'] == $data_ketegori_non_sub['ID_KATEGORI_MAPEL']) {
-                            
+                                    $nomor_urut = $nomor_urut + 1;
                                     echo "<tr>
                                             <td rowspan='2'>".$nomor_urut."</td>
                                             <td rowspan='2'>".htmlspecialchars((string) $data_ketegori_non_sub['NAMA_MAPEL'])."</td>
@@ -265,7 +267,7 @@ if (!defined('ERAPOR_PRINT_MASSAL')) {
                             }
                         }
 
-                        if($data_list_ktg['ID_KATEGORI_MAPEL'] != "" && $data_list_ktg['ID_SUB_KATEGORI_MAPEL'] != "") {
+                        else {
 
                             $v_kategori         = $data_list_ktg['ID_KATEGORI_MAPEL'];
                             $v_sub_kategori     = $data_list_ktg['ID_SUB_KATEGORI_MAPEL'];
@@ -290,11 +292,9 @@ if (!defined('ERAPOR_PRINT_MASSAL')) {
                             $db_ext_ketegori_sub             = db_query($db_connect, $q_ketegori_sub, $q_ketegori_sub_params); 
                             $urut_abjad = 0;    
                             while ($data_ketegori_sub = mysqli_fetch_array($db_ext_ketegori_sub)) {
+                                // Huruf a, b, c per sub kategori; nomor utama TIDAK direset di sini
+                                // (dulu direset ke 1 sehingga sub kategori berikutnya bernomor 2).
                                 $urut_abjad = $urut_abjad + 1;
-                                if($reset_no_by_sub_ktg != $data_ketegori_sub['ID_SUB_KATEGORI_MAPEL']) {
-                                    $nomor_urut = 0+1;
-                                    $reset_no_by_sub_ktg = $data_ketegori_sub['ID_SUB_KATEGORI_MAPEL'];
-                                }
 
                                 echo "
                                         <tr>
@@ -405,7 +405,7 @@ if (!defined('ERAPOR_PRINT_MASSAL')) {
                 }
             ?>
         </tbody>
-    </table>\
+    </table>
     <?php } ?>
 
     <div style="display: flex; gap: 12px; align-items: flex-start;">
@@ -528,12 +528,12 @@ if (!defined('ERAPOR_PRINT_MASSAL')) {
             <tr>
                 <td>.........................................</td>
                 <td></td>
-                <td><u><span id="nama-wali-kelas"><?=htmlspecialchars((string) ($data_siswa['NAMA_WALI_KELAS']));?></span></u></td>
+                <td><u><span id="nama-wali-kelas"><?=htmlspecialchars((string) ($data_siswa['NAMA_WALI_KELAS'] ?? '..............................................'));?></span></u></td>
             </tr>
             <tr>
                 <td></td>
                 <td></td>
-                <td><span id="nip-wali-kelas"><?=htmlspecialchars((string) ($data_siswa['NIP_WALI_KELAS']));?></span></td>
+                <td><span id="nip-wali-kelas"><?=htmlspecialchars((string) ($data_siswa['NIP_WALI_KELAS'] ?? '................................'));?></span></td>
             </tr>
             <tr>
                 <td></td>
@@ -551,18 +551,21 @@ if (!defined('ERAPOR_PRINT_MASSAL')) {
                 <td></td>
             </tr>
             <?php
-                $query_kepsek   = "SELECT B.NIP, B.NAMA FROM tb_user B WHERE 1=1 AND B.STATUS_KEPALA_SEKOLAH = 'Y'"; $query_kepsek_params = []; 
-                $db_kepsek      = db_query($db_connect, $query_kepsek, $query_kepsek_params);
-                $data_kepsek    = mysqli_fetch_array($db_kepsek);
+                // Diambil sekali untuk seluruh cetak massal (file ini di-include per siswa).
+                // null bila belum ada Kepala Sekolah aktif -> tampilkan garis isian, bukan warning PHP.
+                if (!isset($data_kepsek_cetak)) {
+                    $data_kepsek_cetak = db_fetch_one($db_connect,
+                        "SELECT B.NIP, B.NAMA FROM tb_user B WHERE B.STATUS_KEPALA_SEKOLAH = 'Y' AND B.STATUS_AKTIF = 'Y' LIMIT 1") ?: [];
+                }
             ?>
             <tr>
                 <td></td>
-                <td><u><span id="nama-kepsek"><?=htmlspecialchars((string) ($data_kepsek['NAMA']));?></span></u></td>
+                <td><u><span id="nama-kepsek"><?=htmlspecialchars((string) ($data_kepsek_cetak['NAMA'] ?? '..............................................'));?></span></u></td>
                 <td></td>
             </tr>
             <tr>
                 <td></td>
-                <td><span id="nip-kepsek"><?=htmlspecialchars((string) ($data_kepsek['NIP']));?></span></td>
+                <td><span id="nip-kepsek"><?=htmlspecialchars((string) ($data_kepsek_cetak['NIP'] ?? '................................'));?></span></td>
                 <td></td>
             </tr>
         </table>

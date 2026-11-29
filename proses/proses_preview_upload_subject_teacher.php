@@ -31,7 +31,7 @@ if ($fileSize > 5 * 1024 * 1024) {
 
 try {
     $spreadsheet = IOFactory::load($file);
-    $sheet = $spreadsheet->getActiveSheet();
+    $sheet = $spreadsheet->getSheet(0); // sheet pertama = template (sheet "Daftar" tersembunyi diabaikan)
     $rows = [];
     foreach ($sheet->getRowIterator(3) as $row) { // Mulai dari baris ke-3 (data)
         $cellIterator = $row->getCellIterator();
@@ -82,7 +82,7 @@ try {
             $v_id_mapel_semester       = $v_id_mapel_semester_split[0];
             $v_id_mapel_split          = explode(".", $v_id_mapel_semester, 2);
             $v_id_mapel                = $v_id_mapel_split[0];
-            $v_id_semester             = $v_id_mapel_split[1];
+            $v_id_semester             = $v_id_mapel_split[1] ?? '';
         }
 
         $v_status_valid     = "Y";
@@ -145,6 +145,11 @@ try {
         {
             $v_status_valid = "T";
             $v_keterangan   = "Kode mata pelajaran tidak sesuai dengan sesuai dengan Semesternya.";
+        }
+
+        if($v_kelas != "" && !kelas_format_valid(strtoupper(trim($v_kelas)))){
+            $v_status_valid = "T";
+            $v_keterangan   = "Format kelas tidak valid. Lokal harus angka bulat positif (contoh: X.1 / XI.2 / XII.3 / XIII.4).";
         }
 
         if($v_tahun_pelajaran == "" || $v_kelas == "" || $v_id_mapel_semester == "" || $v_nip_guru_mapel == ""){ 

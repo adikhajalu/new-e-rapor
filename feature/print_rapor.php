@@ -183,18 +183,8 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
         </tbody>
     </table>
     
-    <table class="ekstrakurikuler" style="display:none">
-        <thead>
-            <tr>
-                <th width="5%">No</th>
-                <th>Kegiatan Ekstrakurikuler</th>
-                <th width="60%">Keterangan</th>
-            </tr>
-        </thead>
-        <tbody id="tb_ekstrakurikuler"></tbody>
-    </table>
-    
-    <label><strong>C. Praktik Kerja Lapangan</strong></label>
+    <!-- PKL hanya untuk kelas XIII (judul ikut disembunyikan); urutan sama dengan cetak massal (print_rapor2.php). -->
+    <label class="pkl" style="display:none"><strong>C. Praktik Kerja Lapangan</strong></label>
     <table class="pkl" style="display:none">
         <thead>
             <tr>
@@ -204,6 +194,17 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
             </tr>
         </thead>
         <tbody id="tb_pkl"></tbody>
+    </table>
+
+    <table class="ekstrakurikuler" style="display:none">
+        <thead>
+            <tr>
+                <th width="5%">No</th>
+                <th>Kegiatan Ekstrakurikuler</th>
+                <th width="60%">Keterangan</th>
+            </tr>
+        </thead>
+        <tbody id="tb_ekstrakurikuler"></tbody>
     </table>
 
     <div style="display: flex; gap: 12px; align-items: flex-start;">
@@ -355,11 +356,15 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
 <script src="../assets/js/jquery-1.11.3.min.js"></script>
 <script src="../assets/js/secure-encrypt.js"></script>
 <script>window.CSRF_TOKEN = <?= json_encode($session_csrf_token) ?>;</script>
-<script src="../includes/include_script.js?v=7"></script>
+<script src="../includes/include_script.js?v=8"></script>
 <script>
     $(document).ready(function(){
-        var dataDecrypt = decryptJSON(decodeURIComponent(<?= json_encode($datasent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>), '<?=$session_key?>');
-        
+        // Tautan rusak / dari sesi lama tidak bisa didekripsi -> objek kosong, lalu loadDataPrint menampilkan pesan.
+        var dataDecrypt = {};
+        try {
+            dataDecrypt = decryptJSON(decodeURIComponent(<?= json_encode($datasent, JSON_HEX_TAG|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_HEX_AMP) ?>), '<?=$session_key?>') || {};
+        } catch (e) { dataDecrypt = {}; }
+
         loadDataPrint(dataDecrypt.nis, dataDecrypt.semester, dataDecrypt.tahunAjaran, dataDecrypt.kelas);
 
         // "Januari", "Februari", "Maret", "April", "Mei", "Juni",
@@ -389,9 +394,10 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
         $("#tempat-diberikan").text(tempat);
         $("#tgl-diberikan").text(tanggalDisplay);
         $("#tgl-cetak").text(tanggalDisplay);
-        if(nis == "" || semester == "" || tahunAjaran == "" || kelas == "")
+        // !x juga menangkap undefined (mis. tautan cetak yang tidak menyertakan NIS).
+        if(!nis || !semester || !tahunAjaran || !kelas)
         {
-            alert("Data Gagal Dimuat");
+            alert("Data rapor tidak lengkap (NIS, kelas, semester, atau tahun ajaran kosong). Silakan buka kembali dari daftar rapor.");
             return false;
         }
 
@@ -432,8 +438,9 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
                 $("#semester").html(escapeHtml(data.siswa[0].SEMESTER));
                 $("#alamat").html(escapeHtml(data.siswa[0].ALAMAT));
                 $("#tahun-pelajaran").html(escapeHtml(data.siswa[0].TAHUN_PELAJARAN));
-                $("#nama-wali-kelas").html(escapeHtml(data.siswa[0].NAMA_WALI_KELAS));
-                $("#nip-wali-kelas").html("NIP " + escapeHtml(data.siswa[0].NIP_WALI_KELAS));
+                // Wali kelas belum ditetapkan untuk kelas/tahun ini: garis isian, bukan teks "null".
+                $("#nama-wali-kelas").text(data.siswa[0].NAMA_WALI_KELAS || "..............................................");
+                $("#nip-wali-kelas").text("NIP " + (data.siswa[0].NIP_WALI_KELAS || "................................"));
 
                 if(semester == "Genap") {
 
@@ -478,8 +485,10 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
             }
 
             if(jdata.data.siswa.length > 0) {
-                $("#nama-kepsek").html(escapeHtml(data.kepsek[0].NAMA));
-                $("#nip-kepsek").html("NIP " + escapeHtml(data.kepsek[0].NIP));
+                // Kepala Sekolah belum ditetapkan (Manajemen Pengguna): sediakan garis isian agar rapor tetap tercetak.
+                var kepsek = (data.kepsek && data.kepsek.length > 0) ? data.kepsek[0] : null;
+                $("#nama-kepsek").text(kepsek ? kepsek.NAMA : "..............................................");
+                $("#nip-kepsek").text("NIP " + (kepsek ? kepsek.NIP : "................................"));
             }
 
             for(var i=0; i < jdata.data.exr.length; i++){
@@ -541,30 +550,29 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
             $("#tb_kokurikuler").html(tbKokurikuler);
             $("#tb_catatan_wali_kelas").html(tbCatatan);
 
+            // Penomoran (sama dengan print_rapor2.php / cetak massal): nomor berlanjut dalam satu kelompok
+            // (A, B, ...) dan dimulai lagi dari 1 saat kelompok berganti. Mapel langsung & judul sub kategori
+            // sama-sama mendapat nomor; mapel di dalam sub kategori diberi huruf a, b, c.
             var nomor = 0;
+            var kategoriAktif = null;
 
             for(var i=0; i < jdata.data.listKategori.length; i++){
+                var ktg = data.listKategori[i];
+                if (!ktg.ID_KATEGORI_MAPEL) { continue; } // mapel tanpa kelompok tidak dicetak (perilaku lama)
 
-                var resetNomorByKategori = "";
-
-                if(data.listKategori[i].ID_KATEGORI_MAPEL != "" && data.listKategori[i].ID_SUB_KATEGORI_MAPEL == null) {
-
-                    resetNomorByKategori = data.listKategori[i].ID_KATEGORI_MAPEL;
+                // Kelompok baru: cetak judulnya (juga bila kelompok hanya berisi sub kategori) & mulai nomor dari 1.
+                if (ktg.ID_KATEGORI_MAPEL !== kategoriAktif) {
+                    kategoriAktif = ktg.ID_KATEGORI_MAPEL;
+                    nomor = 0;
                     listPenilaian += "<tr>";
-                    listPenilaian += "<td class='urutan' colspan='4'><strong>. "+escapeHtml(data.listKategori[i].NAMA_KATEGORI_MAPEL)+"</strong></td>"; 
+                    listPenilaian += "<td class='urutan' colspan='4'><strong>. "+escapeHtml(ktg.NAMA_KATEGORI_MAPEL)+"</strong></td>";
                     listPenilaian += "</tr>";
-                    
+                }
+
+                if(ktg.ID_SUB_KATEGORI_MAPEL == null) {
                     for(var x=0; x < data.mapelKategori.length; x++) {
-
-                        nomor = parseInt(nomor+1);
-
-                        if(resetNomorByKategori != data.mapelKategori[x].ID_KATEGORI_MAPEL) {
-                            nomor = parseInt(0+1);
-                            resetNomorByKategori = data.mapelKategori[x].ID_KATEGORI_MAPEL;
-                        }
-
-                        if(data.mapelKategori[x].ID_KATEGORI_MAPEL == data.listKategori[i].ID_KATEGORI_MAPEL) {
-                            
+                        if(data.mapelKategori[x].ID_KATEGORI_MAPEL == ktg.ID_KATEGORI_MAPEL) {
+                            nomor = nomor + 1;
                             listPenilaian += "<tr>";
                             listPenilaian += "<td rowspan='2'>"+nomor+"</td>";
                             listPenilaian += "<td rowspan='2'>"+escapeHtml(data.mapelKategori[x].NAMA_MAPEL)+"</td>";
@@ -578,27 +586,18 @@ $tanggal    = isset($_GET['tglDiberikan']) ? $_GET['tglDiberikan'] : '-';
                     }
                 }
                 
-                if(data.listKategori[i].ID_KATEGORI_MAPEL != null && data.listKategori[i].ID_SUB_KATEGORI_MAPEL != null) {
-
-                    resetNomorBySubKategori = data.listKategori[i].ID_SUB_KATEGORI_MAPEL;
-                    nomor = parseInt(nomor+1);
+                else {
+                    nomor = nomor + 1;
                     listPenilaian += "<tr>";
                     listPenilaian += "<td>"+nomor+"</td>";
-                    listPenilaian += "<td colspan='3'>"+escapeHtml(data.listKategori[i].NAMA_SUB_KATEGORI_MAPEL)+"</td>"; 
+                    listPenilaian += "<td colspan='3'>"+escapeHtml(ktg.NAMA_SUB_KATEGORI_MAPEL)+"</td>";
                     listPenilaian += "</tr>";
-                    
-                    var counter     = -1;
-                    var cekNomor    = nomor;
-                    for(var x=0; x < data.mapelSubKategori.length; x++) {
-                        counter = counter + 1;
 
-                        if(resetNomorBySubKategori != data.mapelSubKategori[x].ID_SUB_KATEGORI_MAPEL) {
-                            counter = 0;
-                            resetNomorBySubKategori = data.mapelSubKategori[x].ID_SUB_KATEGORI_MAPEL
-                        }
-                        var huruf = String.fromCharCode(97 + counter); // 97 = 'a'
-                        if(data.mapelSubKategori[x].ID_KATEGORI_MAPEL == data.listKategori[i].ID_KATEGORI_MAPEL && (data.mapelSubKategori[x].ID_SUB_KATEGORI_MAPEL == data.listKategori[i].ID_SUB_KATEGORI_MAPEL)) {
-                            
+                    var counter = 0; // huruf a, b, c per sub kategori
+                    for(var x=0; x < data.mapelSubKategori.length; x++) {
+                        if(data.mapelSubKategori[x].ID_KATEGORI_MAPEL == ktg.ID_KATEGORI_MAPEL && data.mapelSubKategori[x].ID_SUB_KATEGORI_MAPEL == ktg.ID_SUB_KATEGORI_MAPEL) {
+                            var huruf = String.fromCharCode(97 + counter); // 97 = 'a'
+                            counter = counter + 1;
                             listPenilaian += "<tr>";
                             listPenilaian += "<td rowspan='2'></td>";
                             listPenilaian += "<td rowspan='2'>"+huruf+". "+escapeHtml(data.mapelSubKategori[x].NAMA_MAPEL)+"</td>";

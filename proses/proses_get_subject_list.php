@@ -37,8 +37,8 @@ $v_page_filter  = " AND B.NOMOR BETWEEN $v_first_num AND $v_last_num "; $v_page_
 
 $query_list     = "SELECT B.* FROM(
                     SELECT ROW_NUMBER() OVER (ORDER BY A.TAHUN_PELAJARAN DESC, A.ID_KATEGORI_MAPEL, A.ID_SUB_KATEGORI_MAPEL, A.NAMA_MAPEL) AS NOMOR,
-                           NVL((SELECT X.NAMA_KATEGORI_MAPEL FROM tb_kategori_mapel X WHERE X.ID_KATEGORI_MAPEL = A.ID_KATEGORI_MAPEL),'<center>-</center>') NAMA_KATEGORI, 
-                           NVL((SELECT X.NAMA_SUB_KATEGORI_MAPEL FROM tb_sub_kategori_mapel X WHERE X.ID_SUB_KATEGORI_MAPEL = A.ID_SUB_KATEGORI_MAPEL),'<center>-</center>') NAMA_SUB_KATEGORI,
+                           NVL((SELECT X.NAMA_KATEGORI_MAPEL FROM tb_kategori_mapel X WHERE X.ID_KATEGORI_MAPEL = A.ID_KATEGORI_MAPEL),'') NAMA_KATEGORI, 
+                           NVL((SELECT X.NAMA_SUB_KATEGORI_MAPEL FROM tb_sub_kategori_mapel X WHERE X.ID_SUB_KATEGORI_MAPEL = A.ID_SUB_KATEGORI_MAPEL),'') NAMA_SUB_KATEGORI,
                            A.* 
                         FROM (SELECT DISTINCT NAMA_MAPEL, ID_KATEGORI_MAPEL, ID_SUB_KATEGORI_MAPEL, TAHUN_PELAJARAN, ID_MAPEL 
                                 FROM tb_mapel X

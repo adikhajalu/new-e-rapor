@@ -214,3 +214,25 @@ if (window.jQuery) {
         perbarui();
     });
 }
+
+/*
+ * Input "Lokal" kelas (#urut, mis. X.[lokal]): hanya bilangan bulat positif 1-99.
+ * Berlaku untuk semua halaman; server tetap memvalidasi format kelas (require_kelas_format).
+ */
+if (window.jQuery) {
+    jQuery(function ($) {
+        var SELECTOR_LOKAL = 'input#urut[placeholder="Lokal"]';
+        $(SELECTOR_LOKAL).attr({ min: 1, max: 99, step: 1, inputmode: "numeric" });
+
+        // Tolak karakter non-angka (input number tetap menerima "-", "+", "e", "." bila tidak dicegah).
+        $(document).on("keydown", SELECTOR_LOKAL, function (e) {
+            if (["-", "+", "e", "E", ".", ","].indexOf(e.key) !== -1) { e.preventDefault(); }
+        });
+
+        // Bersihkan hasil tempel / panah / ketikan: buang selain angka & nol di depan, maksimal 2 digit.
+        $(document).on("input change", SELECTOR_LOKAL, function () {
+            var bersih = String(this.value || "").replace(/\D/g, "").replace(/^0+/, "").slice(0, 2);
+            if (this.value !== bersih) { this.value = bersih; }
+        });
+    });
+}

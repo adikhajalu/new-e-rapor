@@ -46,7 +46,7 @@
 <link rel="stylesheet" href="../assets/fonts/material.css" />
 <!-- [Template CSS Files] -->
 <link rel="stylesheet" href="../assets/css/style.css" id="main-style-link" />
-<link rel="stylesheet" href="../assets/css/erapor-theme.css?v=7" />
+<link rel="stylesheet" href="../assets/css/erapor-theme.css?v=8" />
 
   </head>
   <!-- [Head] end -->

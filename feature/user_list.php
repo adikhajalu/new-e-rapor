@@ -41,7 +41,7 @@
                         <option value="STATUS_KESISWAAN">Kesiswaan</option>
                         <option value="STATUS_KURIKULUM">Kurikulum</option>
                       </select>
-                      <input id="status-kepala-sekolah" type="checkbox"/> <span style="width: 120px;">Status Kepala Sekolah</span> 
+                      <label class="er-inline-check" for="status-kepala-sekolah"><input id="status-kepala-sekolah" type="checkbox"/> Status Kepala Sekolah</label>
                       <!-- <input id="status-admin" type="checkbox"/> <span style="width: 80px;">Status Admin</span>  -->
                       <button id="btn-simpan" type="button" class="btn btn-primary">Simpan</button>
                     </div>

@@ -195,6 +195,14 @@
 
     });
 
+    // Sel tabel untuk nama kategori/sub kategori: tampilkan "-" rata tengah bila tidak ada.
+    function selKosongStrip(nilai){
+      if (nilai === null || nilai === undefined || String(nilai).trim() === "") {
+        return "<td style='text-align: center;'>-</td>";
+      }
+      return "<td>" + escapeHtml(nilai) + "</td>";
+    }
+
     function loadDataSubject(searchType,searchVal,page,jmlPerPage){
       if(page == null || page == "" || page == 0)
       {
@@ -225,8 +233,8 @@
               tb_subject += "<tr>";
               tb_subject += "<td style='text-align: right;'>" + escapeHtml(jdata.data[i].NOMOR) + "</td>";
               tb_subject += "<td style='text-align: center;'>" + escapeHtml(jdata.data[i].TAHUN_PELAJARAN) + "</td>";
-              tb_subject += "<td>" + escapeHtml(jdata.data[i].NAMA_KATEGORI) + "</td>";
-              tb_subject += "<td>" + escapeHtml(jdata.data[i].NAMA_SUB_KATEGORI) + "</td>";
+              tb_subject += selKosongStrip(jdata.data[i].NAMA_KATEGORI);
+              tb_subject += selKosongStrip(jdata.data[i].NAMA_SUB_KATEGORI);
               tb_subject += "<td>" + escapeHtml(jdata.data[i].NAMA_MAPEL) + "</td>";
                 tb_subject += `<td style='text-align: center;'>
                                 <a href='edit_subject.php?datasent=` + encodeURIComponent(encryptJSON({

@@ -26,6 +26,20 @@ function require_jadwal_penilaian(mysqli $db, string $tahunPelajaran, string $se
     }
 }
 
+/** Format nama kelas: tingkat (X, XI, XII, XIII) + "." + lokal bilangan bulat positif 1-99, mis. "XI.3". */
+function kelas_format_valid(string $kelas): bool
+{
+    return (bool) preg_match('/^(X|XI|XII|XIII)\.[1-9][0-9]?$/', $kelas);
+}
+
+/** Hentikan request (JSON) bila format kelas tidak valid. */
+function require_kelas_format(string $kelas): void
+{
+    if (!kelas_format_valid($kelas)) {
+        json_fail('Kelas tidak valid. Lokal harus berupa angka bulat positif (1-99), contoh: X.1');
+    }
+}
+
 /** Kelas XIII tidak memiliki kokurikuler (sesuai tampilan rapor). */
 function kelas_punya_kokurikuler(string $kelas): bool
 {

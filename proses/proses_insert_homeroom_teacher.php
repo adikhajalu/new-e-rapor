@@ -5,6 +5,7 @@ require_role('KURIKULUM');
 
 $v_nip              = (string) ($_POST['nip'] ?? '');
 $v_kelas            = (string) ($_POST['kelas'] ?? '');
+require_kelas_format($v_kelas);
 $v_tahun_pelajaran  = (string) ($_POST['tahunAjaran'] ?? '');
 $v_keterangan       = (string) ($_POST['keterangan'] ?? '');
 

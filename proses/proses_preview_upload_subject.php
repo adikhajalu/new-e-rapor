@@ -31,7 +31,7 @@ if ($fileSize > 5 * 1024 * 1024) {
 
 try {
     $spreadsheet = IOFactory::load($file);
-    $sheet = $spreadsheet->getActiveSheet();
+    $sheet = $spreadsheet->getSheet(0); // sheet pertama = template (sheet "Daftar" tersembunyi diabaikan)
     $rows = [];
     foreach ($sheet->getRowIterator(3) as $row) { // Mulai dari baris ke-3 (data)
         $cellIterator = $row->getCellIterator();
@@ -121,7 +121,7 @@ try {
         }
 
         if($data[2] == "--Pilih Sub Kategori--" || $data[2] == ""){
-            $id_sub_kategori_split  = "";
+            $id_sub_kategori        = "";
         }
         else
         {

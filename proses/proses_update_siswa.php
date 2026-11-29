@@ -7,6 +7,7 @@ $v_nis                  = mysqli_real_escape_string($db_connect, ($_POST['nis'] 
 $v_nama_siswa           = (string) ($_POST['namaSiswa'] ?? '');
 $v_alamat               = (string) ($_POST['alamat'] ?? '');
 $v_kelas                = (string) ($_POST['kelas'] ?? '');
+require_kelas_format($v_kelas);
 $v_tahun_pelajaran      = (string) ($_POST['tahunAjaran'] ?? '');
 $v_keterangan           = (string) ($_POST['keterangan'] ?? '');
 $v_nis_old              = (string) ($_POST['nisOld'] ?? '');

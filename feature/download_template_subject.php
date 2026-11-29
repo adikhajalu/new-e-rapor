@@ -3,6 +3,7 @@ include_once '../includes/session.php';
 require_role('KURIKULUM');
 require '../vendor/autoload.php';
 include '../koneksi/koneksi.php';
+require_once '../includes/excel_pilihan.php';
 
 $v_jml          = isset($_GET['jmlRow']) ? intval(($_GET['jmlRow'] ?? '')) : 10;
 $v_tahun_ajaran = isset($_GET['tahunAjaran']) ? ($_GET['tahunAjaran'] ?? '') : '';
@@ -69,7 +70,7 @@ $listKategori = [];
 while ($row = mysqli_fetch_assoc($db_ext1)) {
     $listKategori[] = $row['ID_KATEGORI_MAPEL'] . '#' . $row['NAMA_KATEGORI_MAPEL'];
 }
-$kategoriStr = '"' . implode(',', $listKategori) . '"';
+$rangeKategori = excel_daftar_pilihan($spreadsheet, $listKategori, '-- Belum ada kategori --');
 
 // Query sub kategori
 $query_sub_kategori = "SELECT X.* FROM (
@@ -81,7 +82,7 @@ $listSubKategori = [];
 while ($row = mysqli_fetch_assoc($db_ext2)) {
     $listSubKategori[] = $row['ID_SUB_KATEGORI_MAPEL'] . '#' . $row['NAMA_SUB_KATEGORI_MAPEL'];
 }
-$subKategoriStr = '"' . implode(',', $listSubKategori) . '"';
+$rangeSubKategori = excel_daftar_pilihan($spreadsheet, $listSubKategori, '-- Belum ada sub kategori --');
 
 $sheet->getStyle('D:D')->getProtection()->setLocked(false);
 
@@ -129,14 +130,14 @@ $validationKategori->setType(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::TYPE
 $validationKategori->setErrorStyle(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::STYLE_STOP);
 $validationKategori->setAllowBlank(true);
 $validationKategori->setShowDropDown(true);
-$validationKategori->setFormula1($kategoriStr);
+$validationKategori->setFormula1($rangeKategori);
 
 $validationSubKategori = new \PhpOffice\PhpSpreadsheet\Cell\DataValidation();
 $validationSubKategori->setType(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::TYPE_LIST);
 $validationSubKategori->setErrorStyle(\PhpOffice\PhpSpreadsheet\Cell\DataValidation::STYLE_STOP);
 $validationSubKategori->setAllowBlank(true);
 $validationSubKategori->setShowDropDown(true);
-$validationSubKategori->setFormula1($subKategoriStr);
+$validationSubKategori->setFormula1($rangeSubKategori);
 
 // Terapkan dropdown ke setiap baris data
 for ($i = 3; $i < $v_jml + 3; $i++) {
@@ -150,6 +151,7 @@ foreach (range('A', 'F') as $col) {
 }
 
 // Download file
+$spreadsheet->setActiveSheetIndex(0); // sheet template harus aktif saat dibuka/diupload
 header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 header('Content-Disposition: attachment;filename="template_upload_subject.xlsx"');
 header('Cache-Control: max-age=0');

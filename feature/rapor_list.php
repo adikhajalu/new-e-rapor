@@ -349,6 +349,7 @@
               tb_siswa += `<td style='text-align: center;'>
                               <a href='#' 
                               onclick="openModal('Satuan','` + encodeURIComponent(encryptJSON({
+                                  nis: jdata.data[i].NIS,
                                   kelas: jdata.data[i].KELAS,
                                   semester: jdata.data[i].SEMESTER,
                                   tahunAjaran: jdata.data[i].TAHUN_PELAJARAN
